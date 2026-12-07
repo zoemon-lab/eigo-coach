@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' data: blob:; form-action 'none'">
+<title>エイゴコーチ｜音読と英作文のヒントコーチ</title>
+<meta name="description" content="中学生の英語の音読と英作文に、考えるきっかけになるヒントを返すアプリ。音読は発音・速さ・間・イントネーション、英作文はまちがいの場所とヒント（答えは見せない）。先生は課題のリンク配布、音声ファイルのまとめ分析、返却プリントが作れます。データは端末の中だけ。">
+<meta name="theme-color" content="#0f8f8a">
+<meta property="og:title" content="エイゴコーチ｜音読と英作文のヒントコーチ">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zoemon-lab.github.io/eigo-coach/">
+<meta property="og:image" content="https://zoemon-lab.github.io/eigo-coach/icon-512.png">
+<meta property="og:description" content="音読は発音・速さ・イントネーションのアドバイス、英作文はまちがいの場所とヒント。答えは見せずに「考えるきっかけ」をつくる中学英語のコーチ。">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="エイゴコーチ">
+<style>
+:root{
+  --bg:#f1f8f7; --card:#fff; --text:#17302f; --muted:#5f7775; --line:#dcebe9;
+  --a:#0f8f8a; --a2:#0a6f6b; --a3:#e1f4f2; --y:#ffd34d; --o:#ff8a3d; --r:#e5484d; --g:#2b9a5a; --b:#3b6fd8; --p:#8a5cf0;
+  --err:#ffe3e3; --warn:#fff2c9; --tip:#e3edff;
+  --shadow:0 6px 22px rgba(10,70,70,.08); --rad:20px;
+  --font:ui-rounded,"Hiragino Maru Gothic ProN","Hiragino Sans","Zen Maru Gothic","Yu Gothic UI","Meiryo",sans-serif;
+  --en:"Avenir Next","Segoe UI","Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1918;--card:#162625;--text:#e4f1ef;--muted:#9ab5b2;--line:#25403e;--a3:#173a38;--err:#4a2326;--warn:#45391a;--tip:#1f2c4a;--shadow:0 6px 22px rgba(0,0,0,.35)}
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--a2)}
+.wrap{max-width:860px;margin:0 auto;padding:8px 14px calc(90px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:center;gap:10px;padding:6px 2px 8px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:21px;letter-spacing:.03em;padding:0;text-align:left}
+.logo svg{width:40px;height:40px;flex:none}
+.logo small{display:block;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:0}
+.hdr-r{margin-left:auto;display:flex;gap:8px;align-items:center}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.05)}
+nav.tabs button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:0;padding:5px 2px;border-radius:12px;font-size:12px;font-weight:800;color:var(--muted)}
+nav.tabs button .i{font-size:22px;line-height:1.15}
+nav.tabs button.on{color:var(--a2);background:var(--a3)}
+@media (min-width:900px){nav.tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);box-shadow:none}nav.tabs button{flex-direction:row;gap:6px;font-size:14px;padding:8px 10px}nav.tabs button .i{font-size:18px}.wrap{padding-bottom:40px}}
+.card{background:var(--card);border-radius:var(--rad);box-shadow:var(--shadow);padding:18px;margin:0 0 14px;border:1px solid var(--line)}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .r{margin-left:auto;font-size:13px;font-weight:700}
+.card h3{font-size:15px;margin:14px 0 6px}
+.muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
+.hero h1{font-size:clamp(22px,5.4vw,30px);line-height:1.35;margin:2px 0 6px}
+.hero h1 em{font-style:normal;background:linear-gradient(transparent 62%,var(--y) 62%)}
+.bigbtns{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0 4px}
+@media (max-width:560px){.bigbtns{grid-template-columns:1fr}}
+.big{display:flex;align-items:center;gap:14px;padding:18px 16px;border-radius:18px;color:#fff;font-weight:800;text-align:left;box-shadow:0 6px 16px rgba(0,0,0,.12);transition:transform .12s}
+.big:active{transform:scale(.98)}
+.big .ic{font-size:36px;line-height:1}
+.big b{display:block;font-size:19px}
+.big small{display:block;font-weight:600;opacity:.95;font-size:12.5px;line-height:1.45}
+.big.r{background:linear-gradient(135deg,#ff8a5b,#e85d3c)}
+.big.w{background:linear-gradient(135deg,#3fb6a8,#0a7f7a)}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:640px){.feat{grid-template-columns:1fr}}
+.feat div{background:var(--a3);border-radius:14px;padding:12px;font-size:13.5px}
+.feat b{display:block;font-size:14.5px;margin-bottom:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 15px;border-radius:13px;font-weight:800;background:var(--a);color:#fff;box-shadow:0 3px 10px rgba(15,143,138,.25)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sub{background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.btn.warm{background:var(--o);box-shadow:0 3px 10px rgba(255,138,61,.3)}
+.btn.red{background:var(--r)}
+.btn.sm{min-height:34px;padding:4px 11px;font-size:14px;border-radius:11px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.sp{justify-content:space-between}
+.grow{flex:1}
+input[type=text],input[type=number],select,textarea{border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:120px;line-height:1.7}
+textarea.en,.en{font-family:var(--en)}
+label.f{display:block;font-weight:800;font-size:14px;margin:10px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--a3);font-size:13px;font-weight:700;border:1.5px solid transparent}
+.chip.on{background:var(--a);color:#fff}
+.chip.need{border-color:var(--o)}
+.chip.got{background:#d9f3e3;color:#13633a}
+.chip.miss{background:var(--warn)}
+@media (prefers-color-scheme:dark){.chip.got{background:#173d2a;color:#9be2b9}}
+.banner{background:linear-gradient(135deg,#fff3d6,#ffe6c7);border:1.5px solid #ffcf8a;color:#5b3a00;border-radius:16px;padding:12px 14px;margin:0 0 14px}
+@media (prefers-color-scheme:dark){.banner{background:#3a2c12;border-color:#6d5220;color:#ffe2a8}}
+.banner b{font-size:15.5px}
+/* 本文 */
+.passage{font-family:var(--en);font-size:21px;line-height:2.05;padding:12px 14px;border-radius:14px;background:var(--bg);word-wrap:break-word}
+.passage .w{border-radius:6px;padding:1px 1px;cursor:pointer;transition:background .15s}
+.passage .w.now{background:var(--y);color:#222}
+.passage .w.sub{background:#ffe0c2;box-shadow:inset 0 -3px 0 var(--o);color:#5a2a00}
+.passage .w.miss{color:var(--muted);text-decoration:underline dotted 2px;text-underline-offset:5px}
+.passage .w.mk{box-shadow:inset 0 -3px 0 var(--p);background:#efe6ff;color:#3b1d80}
+.passage .w.sel{outline:2.5px solid var(--a)}
+.passage .ar{font-family:var(--font);font-size:15px;font-weight:800;margin-left:2px;vertical-align:4px}
+.passage .ar.up{color:var(--r)} .passage .ar.down{color:var(--b)}
+.passage .sl{color:var(--o);font-weight:800;margin:0 2px}
+@media (prefers-color-scheme:dark){.passage .w.sub{background:#5a3412;color:#ffd9b5}.passage .w.mk{background:#33245c;color:#d9c8ff}}
+.sent-list{list-style:none;margin:0;padding:0}
+.sent-list li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-family:var(--en)}
+.sent-list li .t{flex:1;font-size:15px}
+.play{width:34px;height:34px;border-radius:50%;background:var(--a3);color:var(--a2);font-weight:800;flex:none}
+/* 録音 */
+.recbox{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0}
+.mic{width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8d7a,#e5484d);color:#fff;font-size:40px;box-shadow:0 8px 22px rgba(229,72,77,.35);transition:transform .15s}
+.mic.on{animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}100%{box-shadow:0 0 0 22px rgba(229,72,77,0)}}
+.meter{width:min(320px,90%);height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--g),var(--y),var(--r));transition:width .08s}
+.live{font-family:var(--en);color:var(--muted);min-height:1.6em;text-align:center;font-size:15px}
+/* 点数 */
+.scores{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (max-width:640px){.scores{grid-template-columns:repeat(3,1fr)}}
+.sc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:12.5px;font-weight:800}
+.ring{--v:0;--c:var(--a);width:74px;height:74px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--line) 0);display:grid;place-items:center}
+.ring span{width:58px;height:58px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:19px;font-weight:900}
+.sc small{color:var(--muted);font-weight:600;font-size:11.5px}
+.adv{display:grid;gap:8px}
+.adv .it{border-radius:14px;padding:10px 12px}
+.adv .good{background:#dff5e7}
+.adv .next{background:var(--warn)}
+@media (prefers-color-scheme:dark){.adv .good{background:#163a26}}
+.adv b{display:block}
+.pop{border:2px solid var(--o);border-radius:14px;padding:10px 12px;margin-top:10px;background:var(--card)}
+.chart{width:100%;height:auto;display:block;background:var(--bg);border-radius:12px}
+/* 英作文 */
+.marked{font-family:var(--en);font-size:18px;line-height:2.1;white-space:pre-wrap;word-wrap:break-word;padding:12px 14px;background:var(--bg);border-radius:14px}
+.marked mark{background:none;color:inherit;border-radius:4px;padding:0 1px;cursor:pointer}
+.marked mark.err{background:var(--err);box-shadow:inset 0 -3px 0 var(--r)}
+.marked mark.warn{background:var(--warn);box-shadow:inset 0 -3px 0 #e0a800}
+.marked mark.tip{background:var(--tip);box-shadow:inset 0 -3px 0 var(--b)}
+.marked mark.focus{outline:2.5px solid var(--a)}
+.marked sup{font-family:var(--font);font-size:11px;font-weight:900;color:#fff;background:var(--r);border-radius:8px;padding:0 5px;margin-left:1px}
+.marked mark.warn sup{background:#c99400}.marked mark.tip sup{background:var(--b)}
+.hints{display:grid;gap:8px;margin-top:12px}
+.hint{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
+.hint.focus{border-color:var(--a);box-shadow:0 0 0 3px var(--a3)}
+.hint .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.num{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;font-size:12.5px;font-weight:900;color:#fff;background:var(--r);padding:0 6px}
+.num.warn{background:#c99400}.num.tip{background:var(--b)}
+.lvl{font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 7px;background:var(--err)}
+.lvl.warn{background:var(--warn)}.lvl.tip{background:var(--tip)}
+.q{font-family:var(--en);font-weight:700}
+.h2{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--a3);font-size:14.5px}
+.h2 i{font-family:var(--en)}
+.mask{font-family:var(--en);letter-spacing:.12em}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a),#47c7b4)}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+@media (max-width:560px){.stat{grid-template-columns:repeat(2,1fr)}}
+.stat div{background:var(--a3);border-radius:12px;padding:8px 4px}
+.stat b{display:block;font-size:22px;line-height:1.2}
+.stat small{font-size:12px;color:var(--muted);font-weight:700}
+.celebrate{background:linear-gradient(135deg,#dff7ea,#d3f0ff);border-radius:14px;padding:10px 14px;font-weight:800;margin-bottom:10px}
+@media (prefers-color-scheme:dark){.celebrate{background:#183528}}
+/* 表 */
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:middle}
+table.t th{font-size:12.5px;color:var(--muted)}
+table.t tr.click{cursor:pointer}
+table.t tr.click:hover{background:var(--a3)}
+.tag{display:inline-block;border-radius:7px;padding:0 7px;font-size:12px;font-weight:800;background:var(--a3)}
+.tag.bad{background:var(--warn)}
+.qr svg{width:180px;height:180px;background:#fff;border-radius:10px;padding:6px}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#17302f;color:#fff;padding:9px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw}
+details.help{font-size:14px}
+details.help summary{cursor:pointer;font-weight:800;color:var(--a2)}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{padding:5px 12px;border-radius:9px;font-weight:800;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--a);color:#fff}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--a);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#print{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  .wrap,nav.tabs,header.top,.toast{display:none!important}
+  #print{display:block;font-family:var(--font);font-size:12pt}
+  #print .marked{background:none;font-size:14pt}
+  #print .hint{break-inside:avoid;border:1px solid #999}
+  #print .marked mark{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .marked sup{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .num{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .sheet{break-after:page}
+  #print .sheet:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <button class="logo" id="goHome" aria-label="ホームへ">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="#0f8f8a"/><path d="M14 20h22a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8H26l-8 6v-6h-4a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z" fill="#fff"/><text x="25" y="38" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#0f8f8a" text-anchor="middle">ABC</text><circle cx="50" cy="16" r="8" fill="#ffd34d"/><path d="M47 16l2 2 4-4" stroke="#0f8f8a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>エイゴコーチ<small>音読と英作文のヒントコーチ</small></span>
+    </button>
+    <div class="hdr-r"><span id="who" class="small muted"></span></div>
+  </header>
+  <div id="app"></div>
+</div>
+<nav class="tabs" id="tabs">
+  <button data-tab="home"><span class="i">🏠</span>ホーム</button>
+  <button data-tab="read"><span class="i">🎤</span>音読</button>
+  <button data-tab="write"><span class="i">✏️</span>英作文</button>
+  <button data-tab="log"><span class="i">📒</span>きろく</button>
+  <button data-tab="teacher"><span class="i">🧑‍🏫</span>先生</button>
+</nav>
+<div id="print"></div>
+<script src="words.js"></script>
+<script src="checker.js"></script>
+<script src="voice.js"></script>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const V=window.EC_VOICE,C=window.EC_CHECK;
+const KEY='eigocoach.v1';
+const S=Object.assign({name:'',level:2,rate:0.85,voice:'',recog:true,history:[],draft:'',drafts:{},assign:null,guide:true},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
+let TAB='home';
+function toast(m,ms=2200){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('コピーしました')}catch(_){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('コピーしました')}}
+const fmtD=d=>{const x=new Date(d);return `${x.getMonth()+1}/${x.getDate()} ${x.getHours()}:${String(x.getMinutes()).padStart(2,'0')}`};
+
+/* ================= 見本の文・お題 ================= */
+const SAMPLES=[
+  {g:1,t:'自己紹介',x:"Hello, everyone. My name is Aya. I'm from Osaka. I like music very much. I play the piano every day. Do you like music? Let's sing together!"},
+  {g:1,t:'友だちの紹介',x:"This is my friend, Ken. He is on the soccer team. He runs very fast. He practices soccer after school every day. Is he your friend, too? Yes, he is. He is a good friend of mine."},
+  {g:2,t:'夏休みの思い出',x:"Last summer, I went to Okinawa with my family. The sea was beautiful, and the water was very clear. We swam and saw many colorful fish. Did you go anywhere last summer? I want to go to Okinawa again."},
+  {g:2,t:'将来の夢',x:"I want to be a nurse in the future. When I was little, I was in the hospital for a week. The nurses were very kind to me. I'm going to study hard to help sick people. What do you want to be?"},
+  {g:3,t:'フードロス',x:"Have you ever heard of food loss? A lot of food is thrown away every day in Japan. We can do something about it. For example, we should buy only the things we need. What can you do at home?"},
+  {g:3,t:'町の歴史',x:"This is a picture which my grandfather took fifty years ago. He has lived in this town since he was born. The town has changed a lot. I think it is important to remember the history of our town."},
+];
+const TOPICS=[
+  {g:1,t:'自己紹介',p:'自分のことを紹介しよう。名前、好きなもの、できること、ふだんすることなどを書こう。',goal:30,f:['question']},
+  {g:2,t:'週末・休みの思い出',p:'週末や長い休みにしたことを書こう。いつ・どこで・だれと・何をして・どう思ったか。',goal:40,f:['past']},
+  {g:2,t:'将来の夢',p:'将来なりたいもの・やってみたいことと、その理由を書こう。',goal:40,f:['inf','conj']},
+  {g:2,t:'行ってみたい国',p:'行ってみたい国や町と、そこでしたいこと、その理由を書こう。',goal:40,f:['inf','conj']},
+  {g:3,t:'おすすめ紹介',p:'おすすめの本・場所・食べ物などを紹介しよう。ほかのものと比べたり、くわしく説明したりしよう。',goal:50,f:['comp','rel']},
+  {g:3,t:'学校生活の思い出',p:'中学校でいちばん心に残っていることと、そこから学んだことを書こう。',goal:50,f:['perfect','past']},
+];
+const FEAT_LABEL=Object.fromEntries(C.FEATS);
+
+/* ================= 圧縮リンク ================= */
+const b64u={
+  enc(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec(str){str=str.replace(/-/g,'+').replace(/_/g,'/');while(str.length%4)str+='=';const b=atob(str),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+};
+async function packCode(obj){
+  const raw=new TextEncoder().encode(JSON.stringify(obj));
+  if(window.CompressionStream){try{const cs=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));const z=new Uint8Array(await new Response(cs).arrayBuffer());return 'z'+b64u.enc(z)}catch(_){}}
+  return 'u'+b64u.enc(raw);
+}
+async function unpackCode(code){
+  code=String(code||'').replace(/\s+/g,'');const kind=code[0],bytes=b64u.dec(code.slice(1));let raw;
+  if(kind==='z'){const dz=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));raw=new Uint8Array(await new Response(dz).arrayBuffer())}
+  else if(kind==='u')raw=bytes;else throw new Error('bad');
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+const BASE=()=>location.origin+location.pathname;
+
+/* ================= 読み上げ（お手本） ================= */
+const TTS={
+  ok:'speechSynthesis' in window,
+  list(){if(!this.ok)return[];return speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)).sort((a,b)=>(b.localService-a.localService)||(/en[-_]US/i.test(b.lang)-/en[-_]US/i.test(a.lang)))},
+  pick(){const l=this.list();return l.find(v=>v.voiceURI===S.voice)||l.find(v=>/Samantha|Aria|Jenny|Google US English|Allison|Ava/i.test(v.name))||l[0]||null},
+  speak(text,{rate=S.rate,onb,onend}={}){
+    if(!this.ok){toast('この端末ではお手本の読み上げが使えません');return}
+    speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=this.pick();if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.rate=rate;
+    if(onb)u.onboundary=e=>{if(e.name==='word'||e.name===undefined)onb(e.charIndex)};
+    u.onend=u.onerror=()=>onend&&onend();
+    speechSynthesis.speak(u);
+  },
+  stop(){if(this.ok)speechSynthesis.cancel()}
+};
+if(TTS.ok)speechSynthesis.onvoiceschanged=()=>{if(TAB==='home'&&$('#voiceSel'))renderHome()};
+
+/* ================= 画面の切りかえ ================= */
+function go(tab){TTS.stop();TAB=tab;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));({home:renderHome,read:renderRead,write:renderWrite,log:renderLog,teacher:renderTeacher})[tab]();window.scrollTo(0,0);$('#who').textContent=S.name?S.name+' さん':''}
+$$('#tabs button').forEach(b=>b.onclick=()=>{if(REC.on)return toast('録音中です。先に「読み終わった」を押してね');go(b.dataset.tab)});
+$('#goHome').onclick=()=>{if(!REC.on)go('home')};
+
+function assignBanner(type){
+  const a=S.assign;if(!a||a.t!==type)return '';
+  return `<div class="banner"><div class="row sp"><b>📌 先生からの課題：${esc(a.ti||'')}</b><button class="btn sub sm" id="dropAssign">課題をやめる</button></div>
+  ${a.p?`<div class="small" style="margin-top:4px">${esc(a.p)}</div>`:''}
+  ${a.t==='w'&&(a.g||a.f&&a.f.length)?`<div class="chips" style="margin-top:6px">${a.g?`<span class="chip">目標 ${a.g}語</span>`:''}${(a.f||[]).map(k=>`<span class="chip need">${esc(FEAT_LABEL[k]||k)}を使おう</span>`).join('')}</div>`:''}</div>`;
+}
+function bindAssign(){const b=$('#dropAssign');if(b)b.onclick=()=>{if(!confirm('課題をやめて、ふつうの練習にもどりますか？'))return;S.assign=null;save();go(TAB)}}
+
+/* ================= ホーム ================= */
+function renderHome(){
+  const vs=TTS.list();
+  $('#app').innerHTML=`
+  <div class="card hero">
+    <h1>英語の<em>音読</em>と<em>英作文</em>に、<br>考えるきっかけになるヒントを。</h1>
+    <p class="muted small" style="margin:0">音読は「発音・速さ・間・イントネーション」をチェック。英作文は「まちがいの場所」と「ヒント」だけを返します（答えは見せません）。</p>
+    <div class="bigbtns">
+      <button class="big r" data-go="read"><span class="ic">🎤</span><span><b>音読する</b><small>お手本を聞いて、読んで、アドバイスをもらう</small></span></button>
+      <button class="big w" data-go="write"><span class="ic">✏️</span><span><b>英作文を書く</b><small>書いてチェック → ヒントで自分で直す</small></span></button>
+    </div>
+  </div>
+  ${S.assign?`<div class="banner"><b>📌 先生からの課題があります：${esc(S.assign.ti||'')}</b><div class="row" style="margin-top:6px"><button class="btn sm warm" data-go="${S.assign.t==='r'?'read':'write'}">課題をひらく</button></div></div>`:''}
+  <div class="card">
+    <h2>👤 わたしのせってい</h2>
+    <div class="row">
+      <div class="grow" style="min-width:180px"><label class="f" for="nm">名前（先生に出すときに使います）</label><input type="text" id="nm" value="${esc(S.name)}" placeholder="例：3年2組 5番 山田"></div>
+      <div><label class="f">学年</label><div class="seg" id="lvSeg">${[1,2,3].map(n=>`<button data-v="${n}" class="${S.level==n?'on':''}">中${n}</button>`).join('')}</div></div>
+    </div>
+    <label class="f" for="voiceSel">お手本の声</label>
+    ${vs.length?`<div class="row"><select id="voiceSel" class="grow" style="max-width:420px">${vs.map(v=>`<option value="${esc(v.voiceURI)}" ${TTS.pick()&&TTS.pick().voiceURI===v.voiceURI?'selected':''}>${esc(v.name)}（${esc(v.lang)}${v.localService?'':'・ネット'}）</option>`).join('')}</select><button class="btn sub sm" id="tryVoice">▶ ためす</button></div>`:`<div class="small muted">${TTS.ok?'英語の声を読みこみ中…（出てこないときは、端末の設定で英語の音声を追加してください）':'この端末・ブラウザではお手本の読み上げが使えません。'}</div>`}
+    <label class="f">お手本の速さ：<span id="rateV">${S.rate.toFixed(2)}</span> 倍</label>
+    <input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="${S.rate}" style="width:min(360px,100%)">
+  </div>
+  <div class="card">
+    <h2>💡 エイゴコーチでできること</h2>
+    <div class="feat">
+      <div><b>🎤 音読チェック</b>単語が伝わったか、速さ、区切りの間、文末の上げ下げ（↗↘）、声の高さの変化を見て、アドバイスします。</div>
+      <div><b>✏️ 英作文のヒント</b>まちがいの場所に印。ヒント①「どこに注目？」→ ヒント②「ルール」の順で、自分で直せるように手伝います。</div>
+      <div><b>🧑‍🏫 先生の道具</b>課題をリンク・QRで配る。集めた音読ファイルをまとめて分析。英作文の返却プリント。</div>
+    </div>
+    <details class="help" style="margin-top:12px"><summary>データの保存と、うまく動かないとき</summary>
+      <p class="small">録音・英作文・きろくは、この端末の中だけに保存されます（サーバーには送りません）。ただし「単語チェック」はブラウザの音声認識を使うため、端末やブラウザによっては音声がブラウザの会社のサーバーで処理されます。</p>
+      <p class="small">単語チェックが使えないとき（ネットにつながらない・対応していないブラウザ）でも、速さ・間・イントネーション・声の大きさの判定は使えます。iPhone / iPad は Safari、パソコンは Chrome か Edge がおすすめです。</p>
+    </details>
+  </div>`;
+  $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  $('#nm').oninput=e=>{S.name=e.target.value.trim();save();$('#who').textContent=S.name?S.name+' さん':''};
+  $$('#lvSeg button').forEach(b=>b.onclick=()=>{S.level=+b.dataset.v;save();renderHome()});
+  const vsel=$('#voiceSel');if(vsel){vsel.onchange=()=>{S.voice=vsel.value;save()};$('#tryVoice').onclick=()=>TTS.speak('Hello! Let\'s practice English together.')}
+  $('#rate').oninput=e=>{S.rate=+e.target.value;$('#rateV').textContent=S.rate.toFixed(2);save()};
+}
+
+/* ================= 音読 ================= */
+const READ={src:null,text:'',title:'',result:null,sel:-1,audioURL:null,blob:null};
+function curText(){
+  if(S.assign&&S.assign.t==='r')return {text:S.assign.x||'',title:S.assign.ti||'課題'};
+  return {text:READ.text,title:READ.title};
+}
+function passageHTML(text,opt={}){
+  const ws=V.textWords(text);const sents=V.sentenceInfo(text);
+  const ends={};sents.forEach(s=>{ends[s.e]=s});
+  let html='',pos=0;
+  ws.forEach((w,i)=>{
+    let between=text.slice(pos,w.s);
+    html+=renderBetween(between,pos,ends,opt);
+    const st=opt.align?opt.align.words[i].st:'';
+    const mk=opt.marks&&opt.marks[i]?' mk':'';
+    html+=`<span class="w ${st==='sub'?'sub':st==='miss'?'miss':''}${mk}${opt.sel===i?' sel':''}" data-i="${i}">${esc(w.w)}</span>`;
+    pos=w.e;
+  });
+  html+=renderBetween(text.slice(pos),pos,ends,opt);
+  return html;
+}
+function renderBetween(str,offset,ends,opt){
+  let out='';
+  for(let k=0;k<str.length;k++){
+    const ch=str[k];out+=esc(ch).replace('\n','<br>');
+    const s=ends[offset+k+1];
+    if(s&&S.guide&&opt.guide!==false){out+=`<span class="ar ${s.expect}">${s.expect==='up'?'↗':'↘'}</span>`}
+    if(ch===','&&S.guide&&opt.guide!==false)out+='<span class="sl">/</span>';
+  }
+  return out;
+}
+function renderRead(){
+  const {text,title}=curText();
+  if(READ.result&&READ.result.text!==text){READ.result=null;READ.sel=-1}
+  const inAssign=S.assign&&S.assign.t==='r';
+  $('#app').innerHTML=`
+  ${assignBanner('r')}
+  <div class="card">
+    <h2>📖 読む文 ${inAssign?'':`<span class="r"><button class="btn sub sm" id="pickBtn">${text?'文をかえる':'文をえらぶ'}</button></span>`}</h2>
+    <div id="picker" ${text&&!READ.picking?'hidden':''}></div>
+    ${text?`<div class="row sp" style="margin-bottom:6px"><b>${esc(title)}</b><label class="small"><input type="checkbox" id="guideChk" ${S.guide?'checked':''}> 読み方ガイド（↗↘ /）</label></div>
+    <div class="passage" id="passage">${passageHTML(text,{align:READ.result&&READ.result.align,sel:READ.sel})}</div>
+    <div id="wordPop"></div>`:''}
+  </div>
+  ${text?`<div class="card">
+    <h2>🔊 お手本を聞く</h2>
+    <div class="row"><button class="btn" id="playAll">▶ 全部聞く</button><button class="btn sub" id="stopTts">■ とめる</button>
+    <span class="small muted">速さ</span><input type="range" id="rate2" min="0.5" max="1.2" step="0.05" value="${S.rate}" style="width:120px"><span class="small" id="rateV2">${S.rate.toFixed(2)}</span></div>
+    <details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:800">1文ずつ聞く</summary>
+    <ul class="sent-list">${V.sentenceInfo(text).map((s,i)=>`<li><button class="play" data-s="${i}" aria-label="この文を聞く">▶</button><span class="t">${esc(s.text)}</span><span class="ar ${s.expect}" style="font-weight:800;color:${s.expect==='up'?'var(--r)':'var(--b)'}">${s.expect==='up'?'↗':'↘'}</span></li>`).join('')}</ul></details>
+  </div>
+  <div class="card" id="recCard">
+    <h2>🎤 読んでみよう</h2>
+    <div class="recbox">
+      <button class="mic" id="micBtn" aria-label="録音">🎤</button>
+      <div id="recMsg" class="small" style="font-weight:800">マイクを押して、読みはじめよう</div>
+      <div class="meter" id="meter" hidden><i></i></div>
+      <div class="live" id="live"></div>
+      <div class="row"><label class="small"><input type="checkbox" id="recogChk" ${S.recog?'checked':''}> 単語チェック（音声認識）を使う</label>
+      <label class="btn sub sm" style="cursor:pointer">📁 録音ファイルを使う<input type="file" id="fileIn" accept="audio/*,video/*" hidden></label></div>
+      <div id="recogInfo" class="note"></div>
+    </div>
+  </div>
+  <div id="result">${READ.result?resultHTML(READ.result):''}</div>`:''}`;
+  bindAssign();
+  if($('#pickBtn'))$('#pickBtn').onclick=()=>{READ.picking=!READ.picking;$('#picker').hidden=!READ.picking;if(READ.picking)renderPicker()};
+  if(!text||READ.picking){READ.picking=true;renderPicker();if($('#picker'))$('#picker').hidden=false}
+  if(!text)return;
+  $('#guideChk').onchange=e=>{S.guide=e.target.checked;save();renderRead()};
+  $('#playAll').onclick=()=>speakPassage(text,0);
+  $('#stopTts').onclick=()=>{TTS.stop();$$('#passage .w.now').forEach(x=>x.classList.remove('now'))};
+  $('#rate2').oninput=e=>{S.rate=+e.target.value;$('#rateV2').textContent=S.rate.toFixed(2);save()};
+  $$('.sent-list .play').forEach(b=>b.onclick=()=>{const s=V.sentenceInfo(text)[+b.dataset.s];speakPassage(s.text,s.s)});
+  $('#micBtn').onclick=()=>REC.on?stopRec():startRec();
+  $('#recogChk').onchange=e=>{S.recog=e.target.checked;save();recogInfo()};
+  $('#fileIn').onchange=e=>{const f=e.target.files[0];if(f)analyzeFile(f)};
+  $('#passage').onclick=e=>{const w=e.target.closest('.w');if(!w)return;wordPop(+w.dataset.i)};
+  recogInfo();
+  if(READ.result)bindResult();
+}
+function renderPicker(){
+  const box=$('#picker');if(!box)return;
+  const lv=S.level;
+  box.innerHTML=`<div class="small muted" style="margin-bottom:6px">見本の文をえらぶか、教科書の文などをはりつけてね。</div>
+  <div class="chips" style="margin-bottom:10px">${SAMPLES.map((s,i)=>`<button class="chip ${s.g==lv?'on':''}" data-sm="${i}">中${s.g}・${esc(s.t)}</button>`).join('')}</div>
+  <textarea class="en" id="ownText" placeholder="ここに英文をはりつけ・入力（例：教科書の本文）" style="min-height:90px">${esc(READ.src==='own'?READ.text:'')}</textarea>
+  <div class="row" style="margin-top:8px"><input type="text" id="ownTitle" placeholder="タイトル（なくてもOK）" style="max-width:260px" value="${esc(READ.src==='own'?READ.title:'')}"><button class="btn" id="useOwn">この文で練習する</button></div>`;
+  $$('[data-sm]').forEach(b=>b.onclick=()=>{const s=SAMPLES[+b.dataset.sm];Object.assign(READ,{src:'sample',text:s.x,title:s.t,result:null,sel:-1,picking:false});renderRead()});
+  $('#useOwn').onclick=()=>{const t=$('#ownText').value.trim();if(!/[A-Za-z]/.test(t))return toast('英文を入れてね');Object.assign(READ,{src:'own',text:t,title:$('#ownTitle').value.trim()||'自分でえらんだ文',result:null,sel:-1,picking:false});renderRead()};
+}
+function speakPassage(text,offset){
+  const ws=$$('#passage .w');const words=V.textWords(curText().text);
+  ws.forEach(x=>x.classList.remove('now'));
+  TTS.speak(text,{onb:ci=>{const abs=offset+ci;const i=words.findIndex(w=>abs>=w.s&&abs<w.e+1);ws.forEach(x=>x.classList.remove('now'));if(i>=0&&ws[i])ws[i].classList.add('now')},onend:()=>ws.forEach(x=>x.classList.remove('now'))});
+}
+function wordPop(i){
+  const {text}=curText();const w=V.textWords(text)[i];if(!w)return;
+  READ.sel=i;$$('#passage .w').forEach(x=>x.classList.toggle('sel',+x.dataset.i===i));
+  const al=READ.result&&READ.result.align;const r=al&&al.words[i];
+  let body=`<div class="row sp"><b class="en" style="font-size:20px">${esc(w.w)}</b><div class="row"><button class="btn sm" id="pw1">▶ お手本</button><button class="btn sub sm" id="pw2">ゆっくり</button></div></div>`;
+  if(r&&r.st==='sub'){const h=V.HINTS[r.hint||'gen'];body+=`<div style="margin-top:6px">「<b class="en">${esc(r.heard.join(' ')||'?')}</b>」と聞こえたよ。</div><div class="h2"><b>${esc(h.t)}</b>：${esc(h.d)}</div>`}
+  else if(r&&r.st==='miss')body+=`<div style="margin-top:6px">この単語は聞き取れなかったよ。読みとばしていないか、はっきり読めていたか確かめよう。</div>`;
+  else if(r)body+=`<div class="small muted" style="margin-top:6px">✓ この単語は伝わっていたよ。</div>`;
+  $('#wordPop').innerHTML=`<div class="pop">${body}</div>`;
+  $('#pw1').onclick=()=>TTS.speak(w.w,{rate:S.rate});$('#pw2').onclick=()=>TTS.speak(w.w,{rate:0.55});
+}
+
+/* ---- 録音と音声認識 ---- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const REC={on:false};
+let recogLocal='unknown';
+async function recogInfo(){
+  const el=$('#recogInfo');if(!el)return;
+  if(!S.recog){el.textContent='単語チェックなしで、速さ・間・イントネーション・声の大きさを判定します。';return}
+  if(!SR){el.textContent='このブラウザは単語チェック（音声認識）に対応していません。速さ・間・イントネーションの判定は使えます。';return}
+  el.textContent='';
+  try{
+    if(SR.available){recogLocal=await SR.available({langs:['en-US'],processLocally:true});
+      if(recogLocal==='downloadable'&&SR.install){el.innerHTML='この端末の中だけで単語チェックができるようになります。<button class="btn sub sm" id="instRec">英語の音声認識をダウンロード</button>';$('#instRec').onclick=async()=>{try{el.textContent='ダウンロード中…';const ok=await SR.install({langs:['en-US'],processLocally:true});recogLocal=ok?'available':'unavailable';el.textContent=ok?'準備できました。端末の中で単語チェックします。':'ダウンロードできませんでした。'}catch(e){el.textContent='ダウンロードできませんでした。'}}}
+      else if(recogLocal==='available')el.textContent='単語チェックは端末の中で行います。';
+    }
+  }catch(_){}
+}
+async function startRec(){
+  TTS.stop();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast('この環境ではマイクが使えません（https で開いてください）');
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){return toast('マイクが使えません。ブラウザの設定でマイクを「許可」にしてね',3500)}
+  const types=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'];const mime=window.MediaRecorder?types.find(t=>MediaRecorder.isTypeSupported(t))||'':'';
+  if(!window.MediaRecorder){stream.getTracks().forEach(t=>t.stop());return toast('このブラウザは録音に対応していません')}
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const ac=new (window.AudioContext||window.webkitAudioContext)();const src=ac.createMediaStreamSource(stream);const an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
+  const buf=new Float32Array(an.fftSize);
+  Object.assign(REC,{on:true,stream,rec,chunks,ac,an,t0:Date.now(),finals:[],interim:'',err:null,sr:null,mime:rec.mimeType||mime});
+  rec.start(250);
+  $('#micBtn').classList.add('on');$('#micBtn').textContent='■';$('#meter').hidden=false;$('#live').textContent='';
+  const tick=()=>{if(!REC.on)return;an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;const db=10*Math.log10(s/buf.length+1e-10);$('#meter i').style.width=Math.max(0,Math.min(100,(db+60)*2))+'%';const sec=Math.floor((Date.now()-REC.t0)/1000);$('#recMsg').textContent=`録音中 ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}　読み終わったら ■ を押してね`;REC.raf=requestAnimationFrame(tick)};tick();
+  if(S.recog&&SR)startRecog();
+}
+function startRecog(){
+  try{
+    const r=new SR();r.lang='en-US';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+    if(recogLocal==='available'&&'processLocally' in r)r.processLocally=true;
+    r.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)REC.finals.push(t);else it+=t}REC.interim=it;const live=$('#live');if(live)live.textContent=(REC.finals.join(' ')+' '+it).trim().split(/\s+/).slice(-12).join(' ')};
+    r.onerror=e=>{REC.err=e.error};
+    r.onend=()=>{if(REC.on&&!REC.err){try{r.start()}catch(_){}}else if(REC.recEnd)REC.recEnd()};
+    r.start();REC.sr=r;
+  }catch(e){REC.err='start'}
+}
+async function stopRec(){
+  if(!REC.on)return;REC.on=false;cancelAnimationFrame(REC.raf);
+  $('#micBtn').classList.remove('on');$('#micBtn').textContent='🎤';$('#meter').hidden=true;$('#recMsg').innerHTML='<span class="spin"></span> 分析しています…';
+  const recDone=new Promise(res=>{REC.rec.onstop=res});REC.rec.stop();
+  let srDone=Promise.resolve();
+  if(REC.sr){srDone=new Promise(res=>{REC.recEnd=res;setTimeout(res,2500)});try{REC.sr.stop()}catch(_){}}
+  await recDone;REC.stream.getTracks().forEach(t=>t.stop());await srDone;
+  const blob=new Blob(REC.chunks,{type:REC.mime||'audio/webm'});
+  const heard=REC.sr?(REC.finals.join(' ')+' '+REC.interim).trim():null;
+  const err=REC.err;
+  try{await REC.ac.close()}catch(_){}
+  await analyzeBlob(blob,heard,err);
+}
+async function decode(blob){
+  const ab=await blob.arrayBuffer();const ac=new (window.AudioContext||window.webkitAudioContext)();
+  try{return await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}finally{try{ac.close()}catch(_){}}
+}
+async function analyzeFile(f){
+  $('#recMsg').innerHTML='<span class="spin"></span> ファイルを分析しています…';
+  await analyzeBlob(f,null,'file');
+}
+async function analyzeBlob(blob,heard,err){
+  const {text,title}=curText();
+  let buf;try{buf=await decode(blob)}catch(e){$('#recMsg').textContent='この音声は読みこめませんでした（形式を変えてためしてね）';return}
+  const a=V.analyze(buf,text);
+  if(!a.ok){$('#recMsg').textContent=a.reason;return}
+  let al=null,recogMsg='';
+  if(heard&&heard.split(/\s+/).length>=2)al=V.align(text,heard);
+  else if(err==='file')recogMsg='録音ファイルでは単語チェックはできません（速さ・間・イントネーションを判定しました）。';
+  else if(err==='network')recogMsg='単語チェックのサーバーにつながりませんでした（ネットの環境によっては使えません）。速さ・間・イントネーションは判定できています。';
+  else if(err==='not-allowed'||err==='service-not-allowed')recogMsg='単語チェック（音声認識）が許可されていません。端末の設定で音声認識を許可すると使えます。';
+  else if(S.recog&&SR)recogMsg='単語がうまく聞き取れませんでした。もう少し大きな声で、マイクに近づいてためしてね。';
+  const gr=V.grade(a,al,S.level);
+  if(READ.audioURL)URL.revokeObjectURL(READ.audioURL);
+  READ.audioURL=URL.createObjectURL(blob);READ.blob=blob;
+  READ.result={a,align:al,gr,recogMsg,heard,title,text,d:Date.now()};READ.sel=-1;
+  const sc=gr.sc;const total=Math.round(Object.values(sc).reduce((x,y)=>x+y,0)/Object.values(sc).length);
+  READ.result.total=total;
+  S.history.unshift({t:'r',d:Date.now(),title,total,sc,wpm:Math.round(a.wpm),ends:`${gr.endOk}/${gr.endN}`});S.history=S.history.slice(0,200);save();
+  renderRead();
+  setTimeout(()=>{const r=$('#result');if(r)r.scrollIntoView({behavior:'smooth',block:'start'})},60);
+}
+function ring(v,label,sub,color){return `<div class="sc"><div class="ring" style="--v:${v};--c:${color}"><span>${v}</span></div>${label}<small>${sub||''}</small></div>`}
+function resultHTML(R){
+  const {a,gr,align:al}=R;const sc=gr.sc;
+  const rings=[
+    al?ring(sc.word,'単語','伝わった割合','var(--a)'):'',
+    ring(sc.speed,'速さ',`1分に${Math.round(a.wpm)}語`,'var(--o)'),
+    ring(sc.smooth,'なめらかさ',a.extra?`途中で止まる ${a.extra}回`:'区切りOK','var(--g)'),
+    ring(sc.into,'イントネーション',`文末 ${gr.endOk}/${gr.endN}`,'var(--p)'),
+    ring(sc.voice,'声の大きさ','','var(--b)')].join('');
+  return `<div class="card">
+    <h2>📝 けっか <span class="r muted">${fmtD(R.d)}</span></h2>
+    <div class="scores">${rings}</div>
+    ${R.recogMsg?`<div class="note">ℹ️ ${esc(R.recogMsg)}</div>`:''}
+    ${al?`<div class="note">オレンジの単語は、ちがう単語に聞こえたところ。<b>本文の単語をタップ</b>すると、聞こえ方とコツが出ます（音声認識は完ぺきではないので、目安にしてね）。</div>`:''}
+    <h3>🌟 よかったところ</h3>
+    <div class="adv">${gr.good.length?gr.good.map(t=>`<div class="it good">${esc(t)}</div>`).join(''):'<div class="it good">最後まで読みきれたね！くり返すほど上手になるよ。</div>'}</div>
+    <h3>🚀 次のチャレンジ</h3>
+    <div class="adv">${gr.next.length?gr.next.slice(0,3).map(n=>`<div class="it next"><b>${esc(n.t)}</b>${esc(n.d)}</div>`).join(''):'<div class="it next"><b>すばらしい！</b>次は、気持ちをこめて、聞く人の顔を見ながら読んでみよう。</div>'}</div>
+    ${wordSummary(al)}
+    <h3>📈 声の高さの動き（↗↘ は文の終わり）</h3>
+    ${chartSVG(a)}
+    <ul class="sent-list" style="margin-top:6px">${a.ends.map((e,i)=>`<li><span class="t">${i+1}. ${esc(e.text)}</span><span class="small" style="white-space:nowrap">お手本 <b style="color:${e.expect==='up'?'var(--r)':'var(--b)'}">${e.expect==='up'?'↗':'↘'}</b> ／ あなた <b>${e.got==='up'?'↗':e.got==='down'?'↘':e.got==='flat'?'→':'？'}</b> ${e.got==='?'?'':e.ok?'✅':'🔁'}</span></li>`).join('')}</ul>
+    <div class="row" style="margin-top:12px">
+      <audio controls src="${R.audioURL||READ.audioURL}" style="max-width:100%;height:40px"></audio>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn warm" id="again">🎤 もう一度読む</button>
+      <button class="btn sub" id="dlRec">💾 録音を保存</button>
+      <button class="btn sub" id="cpRes">📋 先生に出す（結果をコピー）</button>
+    </div>
+  </div>`;
+}
+function wordSummary(al){
+  if(!al)return '';
+  const subs=al.words.filter(w=>w.st==='sub');if(!subs.length)return '';
+  const by={};subs.forEach(w=>{(by[w.hint||'gen']=by[w.hint||'gen']||[]).push(w.w)});
+  return `<h3>🗣️ 発音のコツ</h3><div class="adv">${Object.entries(by).map(([k,ws])=>`<div class="it next"><b>${esc(V.HINTS[k].t)}：<span class="en">${esc([...new Set(ws)].slice(0,6).join(', '))}</span></b>${esc(V.HINTS[k].d)}</div>`).join('')}</div>`;
+}
+function chartSVG(a){
+  const W=720,H=190,pad=28;const x0=Math.max(0,a.t0-0.3),x1=a.t1+0.3;const X=t=>pad+(t-x0)/(x1-x0)*(W-pad*2);const Y=s=>H/2-14-Math.max(-9,Math.min(9,s))*7;
+  let segs='';let path='';let prev=null;
+  a.curve.forEach(([t,s])=>{if(t<x0||t>x1)return;if(s==null){prev=null;return}path+=(prev==null?'M':'L')+X(t).toFixed(1)+' '+Y(s).toFixed(1)+' ';prev=s});
+  a.ends.forEach((e,i)=>{if(e.a==null)return;const xa=X(e.a),xb=X(e.b);segs+=`<rect x="${xa}" y="6" width="${Math.max(2,xb-xa)}" height="${H-40}" fill="${i%2?'rgba(15,143,138,.07)':'rgba(15,143,138,.13)'}" rx="6"/><text x="${xa+4}" y="20" font-size="12" font-weight="800" fill="#5f7775">${i+1}</text>`;
+    const ex=e.expect==='up'?'↗':'↘',got=e.got==='up'?'↗':e.got==='down'?'↘':e.got==='flat'?'→':'';
+    segs+=`<text x="${xb-4}" y="20" font-size="16" font-weight="900" text-anchor="end" fill="${e.ok?'#2b9a5a':'#e5484d'}">${got}</text>`});
+  let bars='';a.curve.forEach(([t,,v])=>{if(v&&t>=x0&&t<=x1)bars+=`<rect x="${X(t)}" y="${H-26}" width="${(W-pad*2)/((x1-x0)/0.02)+0.6}" height="8" fill="#ff8a3d" opacity=".55"/>`});
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="声の高さのグラフ">${segs}<line x1="${pad}" x2="${W-pad}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9ab5b2" stroke-dasharray="4 4"/><path d="${path}" fill="none" stroke="#8a5cf0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${bars}<text x="${pad}" y="${H-6}" font-size="11" fill="#5f7775">オレンジ＝声を出していたところ　すき間＝間（ポーズ）　紫の線＝声の高さ</text></svg>`;
+}
+function bindResult(){
+  const R=READ.result;
+  $('#again').onclick=()=>{$('#recCard').scrollIntoView({behavior:'smooth'});};
+  $('#dlRec').onclick=()=>{const ext=(READ.blob.type||'').includes('mp4')?'m4a':(READ.blob.type||'').includes('ogg')?'ogg':(READ.blob.type||'').includes('wav')?'wav':'webm';const a=document.createElement('a');a.href=READ.audioURL;a.download=`音読_${(S.name||'なまえ').replace(/[\\/:*?"<>| ]/g,'_')}_${R.title.replace(/[\\/:*?"<>| ]/g,'_')}.${ext}`;a.click()};
+  $('#cpRes').onclick=()=>{
+    if(!S.name){const n=prompt('名前を入れてね（例：2年3組 5番 山田）');if(n){S.name=n.trim();save();$('#who').textContent=S.name+' さん'}}
+    const {a,gr}=R;const sc=gr.sc;
+    const lines=[`【音読】${R.title}`,`名前：${S.name||''}`,`日時：${new Date(R.d).toLocaleString('ja-JP')}`,
+      (R.align?`単語：${sc.word}点　`:'')+`速さ：1分に${Math.round(a.wpm)}語（${sc.speed}点）　なめらかさ：${sc.smooth}点　イントネーション：${sc.into}点（文末 ${gr.endOk}/${gr.endN}）　声：${sc.voice}点`,
+      `よかったところ：${gr.good.join(' ')||'最後まで読みきれた'}`,`次のチャレンジ：${gr.next.slice(0,3).map(n=>n.t).join('／')||'気持ちをこめて読む'}`];
+    if(R.align){const subs=R.align.words.filter(w=>w.st!=='ok').map(w=>w.w);if(subs.length)lines.push(`聞き取りにくかった単語：${[...new Set(subs)].join(', ')}`)}
+    copy(lines.join('\n'));
+  };
+  if(READ.sel>=0)wordPop(READ.sel);
+}
+
+/* ================= 英作文 ================= */
+const WR={res:null,prevN:null,open:{},focus:-1};
+function wrKey(){return S.assign&&S.assign.t==='w'?'a:'+(S.assign.ti||''):'free'}
+function renderWrite(){
+  const a=S.assign&&S.assign.t==='w'?S.assign:null;
+  const topic=a?{t:a.ti,p:a.p,goal:a.g||0,f:a.f||[]}:(WR.topic||null);
+  const draft=S.drafts[wrKey()]||'';
+  $('#app').innerHTML=`
+  ${assignBanner('w')}
+  ${a?'':`<div class="card"><h2>🗒️ お題 <span class="r"><button class="btn sub sm" id="tpBtn">${topic?'お題をかえる':'お題をえらぶ'}</button></span></h2>
+    ${topic?`<b>${esc(topic.t)}</b><div class="small muted">${esc(topic.p)}</div><div class="chips" style="margin-top:6px">${topic.goal?`<span class="chip">目標 ${topic.goal}語</span>`:''}${topic.f.map(k=>`<span class="chip need">${esc(FEAT_LABEL[k])}を使おう</span>`).join('')}</div>`:'<div class="small muted">お題をえらぶか、自由に書いてね。</div>'}
+    <div id="tpList" ${topic?'hidden':''} style="margin-top:8px"><div class="chips">${TOPICS.map((t,i)=>`<button class="chip ${t.g==S.level?'on':''}" data-tp="${i}">中${t.g}・${esc(t.t)}</button>`).join('')}<button class="chip" data-tp="-1">自由に書く</button></div></div>
+  </div>`}
+  <div class="card">
+    <h2>✏️ 書こう <span class="r muted" id="wc">0語</span></h2>
+    <textarea class="en" id="essay" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="ここに英語で書こう。\n例：I like soccer. I play it every day." style="min-height:180px;font-size:18px">${esc(draft)}</textarea>
+    ${topic&&topic.goal?`<div class="bar" style="margin-top:6px"><i id="goalBar" style="width:0"></i></div>`:''}
+    <div class="row" style="margin-top:10px"><button class="btn warm" id="chk">🔍 チェックする</button><button class="btn sub" id="ttsMine">🔊 読み上げて聞く</button></div>
+    <div class="note">読み上げを聞くと、自分で気づけることもあるよ。チェックは「まちがいの場所」と「ヒント」だけ。答えは自分で考えよう。</div>
+  </div>
+  <div id="wres"></div>`;
+  bindAssign();
+  if($('#tpBtn'))$('#tpBtn').onclick=()=>{$('#tpList').hidden=!$('#tpList').hidden};
+  $$('[data-tp]').forEach(b=>b.onclick=()=>{const i=+b.dataset.tp;WR.topic=i<0?null:TOPICS[i];WR.res=null;renderWrite()});
+  const ta=$('#essay');
+  const upd=()=>{const n=(ta.value.match(/[A-Za-z]+(?:'[A-Za-z]+)*/g)||[]).length;$('#wc').textContent=n+'語'+(topic&&topic.goal?` / ${topic.goal}語`:'');if($('#goalBar'))$('#goalBar').style.width=Math.min(100,n/topic.goal*100)+'%';S.drafts[wrKey()]=ta.value;save()};
+  ta.oninput=upd;upd();
+  $('#chk').onclick=()=>runCheck(topic);
+  $('#ttsMine').onclick=()=>{const t=ta.value.trim();if(!t)return toast('まず書いてみよう');TTS.speak(t)};
+  if(WR.res)drawWres(topic);
+}
+function runCheck(topic){
+  const t=$('#essay').value;
+  if(!/[A-Za-z]/.test(t))return toast('まず英語で書いてみよう');
+  WR.prevN=WR.res?WR.res.issues.filter(i=>i.lv!=='tip').length:null;
+  WR.res=C.check(t);WR.res.text=t;WR.open={};WR.focus=-1;
+  const n=WR.res.issues.filter(i=>i.lv!=='tip').length;
+  const h=S.history.find(x=>x.t==='w'&&x.key===wrKey()&&Date.now()-x.d<6*3600e3);
+  if(h){h.d=Date.now();h.words=WR.res.stats.words;h.n=n;h.min=Math.min(h.min,n);h.checks=(h.checks||1)+1}
+  else S.history.unshift({t:'w',key:wrKey(),d:Date.now(),title:topic?topic.t:'自由に書く',words:WR.res.stats.words,n,first:n,min:n,checks:1});
+  S.history=S.history.slice(0,200);save();
+  drawWres(topic);
+  setTimeout(()=>$('#wres').scrollIntoView({behavior:'smooth',block:'start'}),50);
+}
+const LV={err:'なおそう',warn:'たしかめよう',tip:'アドバイス'};
+function markedHTML(text,issues,focus){
+  let html='',pos=0;
+  issues.forEach((it,i)=>{
+    if(it.s<pos)return;
+    html+=esc(text.slice(pos,it.s));
+    html+=`<mark class="${it.lv}${focus===i?' focus':''}" data-k="${i}">${esc(text.slice(it.s,it.e))||'&nbsp;'}<sup>${i+1}</sup></mark>`;
+    pos=it.e;
+  });
+  return html+esc(text.slice(pos));
+}
+function featChips(feats,need){
+  return feats.map(f=>{const n=need.includes(f.k);if(!f.ex&&!n)return '';return `<span class="chip ${f.ex?'got':'miss'} ${n?'need':''}">${f.ex?'✓':'□'} ${esc(f.label)}</span>`}).join('');
+}
+function drawWres(topic){
+  const R=WR.res;const box=$('#wres');if(!box||!R)return;
+  const changed=$('#essay')&&$('#essay').value!==R.text;
+  const iss=R.issues;const nErr=iss.filter(i=>i.lv==='err').length,nWarn=iss.filter(i=>i.lv==='warn').length,nTip=iss.filter(i=>i.lv==='tip').length;
+  const now=nErr+nWarn;
+  const st=R.stats;const need=topic?topic.f||[]:[];
+  box.innerHTML=`<div class="card">
+    <h2>🔍 チェックのけっか ${changed?'<span class="r"><span class="tag bad">書き直したら、もう一度チェック</span></span>':''}</h2>
+    ${WR.prevN!=null&&now<WR.prevN?`<div class="celebrate">🎉 見直しポイントが ${WR.prevN} → ${now} にへったよ！自分で直せたね。</div>`:''}
+    ${now===0?`<div class="celebrate">✨ 見直しポイントは見つかりませんでした。次は、内容をもっとくわしくしてみよう（理由・例・気持ちを足す）。</div>`:`<div class="small" style="margin-bottom:6px"><b>見直しポイント</b>：<span class="lvl">なおそう ${nErr}</span> <span class="lvl warn">たしかめよう ${nWarn}</span> ${nTip?`<span class="lvl tip">アドバイス ${nTip}</span>`:''}　印や番号をタップするとヒントが出るよ。</div>`}
+    <div class="marked" id="marked">${markedHTML(R.text,iss,WR.focus)}</div>
+    <div class="hints" id="hints">${iss.map((it,i)=>hintHTML(it,i)).join('')}</div>
+  </div>
+  <div class="card">
+    <h2>🌟 よいところ</h2>
+    <div class="stat"><div><b>${st.words}</b><small>語${topic&&topic.goal?`（目標${topic.goal}）`:''}</small></div><div><b>${st.sentences}</b><small>文</small></div><div><b>${st.uniq}</b><small>使った単語の種類</small></div><div><b>${st.avg.toFixed(1)}</b><small>1文の平均語数</small></div></div>
+    ${topic&&topic.goal?`<div class="small" style="margin-top:8px">${st.words>=topic.goal?'🎯 目標の語数を達成！':`目標まであと ${topic.goal-st.words} 語。理由（because）や例（for example）を足してみよう。`}</div>`:''}
+    <h3>使えている表現</h3>
+    <div class="chips">${featChips(R.feats,need)||'<span class="small muted">まだ見つかりません。</span>'}</div>
+    ${need.length?`<div class="note">オレンジのわくは先生が「使ってほしい」表現。□ はまだ使えていないもの。</div>`:''}
+    ${st.connectors.length?`<h3>つなぎの言葉</h3><div class="chips">${st.connectors.map(c=>`<span class="chip got">${esc(c)}</span>`).join('')}</div>`:`<div class="note">💡 because / but / so / when などで文をつなぐと、内容がゆたかになるよ。</div>`}
+  </div>
+  <div class="card">
+    <h2>📮 出す・相談する</h2>
+    <div class="row"><button class="btn" id="wcopy">📋 先生に出す（コピー）</button><button class="btn sub" id="aiPrompt">🤖 AIにヒントをもらう文をコピー</button></div>
+    <div class="note">AI に聞くときも「答えは書かないで、ヒントだけ」とお願いする文になっています。</div>
+  </div>`;
+  $('#marked').onclick=e=>{const m=e.target.closest('mark');if(!m)return;focusHint(+m.dataset.k)};
+  $$('#hints .more').forEach(b=>b.onclick=()=>{WR.open[+b.dataset.k]=true;drawWres(topic);focusHint(+b.dataset.k,false)});
+  $$('#hints .hint').forEach(h=>h.onclick=e=>{if(e.target.closest('.more'))return;focusHint(+h.dataset.k,false)});
+  $('#wcopy').onclick=()=>{
+    if(!S.name){const n=prompt('名前を入れてね（例：2年3組 5番 山田）');if(n){S.name=n.trim();save()}}
+    const h=S.history.find(x=>x.t==='w'&&x.key===wrKey());
+    copy([`【英作文】${topic?topic.t:'自由'}`,`名前：${S.name||''}`,`語数：${st.words}語　文：${st.sentences}文　チェック：${h?h.checks:1}回（見直しポイント ${h?h.first:now} → ${now}）`,`使えた表現：${R.feats.filter(f=>f.ex).map(f=>f.label).join('、')||'なし'}`,'',$('#essay').value.trim()].join('\n'));
+  };
+  $('#aiPrompt').onclick=()=>copy(aiPrompt($('#essay').value.trim(),topic));
+}
+function hintHTML(it,i){
+  const open=WR.open[i];
+  return `<div class="hint${WR.focus===i?' focus':''}" data-k="${i}" id="hint${i}">
+    <div class="hd"><span class="num ${it.lv==='err'?'':it.lv}">${i+1}</span><span class="lvl ${it.lv==='err'?'':it.lv}">${LV[it.lv]}</span><b>${esc(it.title)}</b><span class="q">“${esc(it.text.length>30?it.text.slice(0,30)+'…':it.text)}”</span></div>
+    <div style="margin-top:4px">💭 ${it.h1}</div>
+    ${it.h2?(open?`<div class="h2">💡 ${it.h2}</div>`:`<button class="btn sub sm more" data-k="${i}" style="margin-top:6px">💡 もっとヒント</button>`):''}
+  </div>`;
+}
+function focusHint(i,scroll=true){
+  WR.focus=i;$$('#marked mark').forEach(m=>m.classList.toggle('focus',+m.dataset.k===i));$$('#hints .hint').forEach(h=>h.classList.toggle('focus',+h.dataset.k===i));
+  if(scroll){const h=$('#hint'+i);if(h)h.scrollIntoView({behavior:'smooth',block:'center'})}
+}
+function aiPrompt(text,topic){
+  return `あなたは中学校の英語の先生です。次の英作文を読んで、生徒が自分で考えて直せるように手伝ってください。
+
+【守ってほしいこと】
+・正しい英文（答え）は書かないでください。
+・まちがいの場所を引用して、「どこに注目すればよいか」を日本語でやさしくヒントとして伝えてください（大事な順に3〜5個まで）。
+・文法の用語は、中学${S.level}年生にわかる言葉で説明してください。
+・よいところを1〜2つ、具体的にほめてください。
+・最後に、内容をもっとゆたかにするための質問を1つしてください。
+${topic?`
+【お題】${topic.t}${topic.p?'：'+topic.p:''}${topic.goal?`（目標 ${topic.goal}語）`:''}`:''}
+
+【生徒の英作文】
+${text}`;
+}
+
+/* ================= きろく ================= */
+function renderLog(){
+  const H=S.history;const rs=H.filter(h=>h.t==='r').slice(0,30).reverse();
+  let spark='';
+  if(rs.length>=2){const W=600,Hh=120,p=16;const X=i=>p+i/(rs.length-1)*(W-p*2),Y=v=>Hh-p-(v/100)*(Hh-p*2);
+    spark=`<svg class="chart" viewBox="0 0 ${W} ${Hh}" aria-label="音読の点数の変化"><line x1="${p}" x2="${W-p}" y1="${Y(80)}" y2="${Y(80)}" stroke="#9ab5b2" stroke-dasharray="4 4"/><path d="${rs.map((h,i)=>(i?'L':'M')+X(i)+' '+Y(h.total)).join(' ')}" fill="none" stroke="#ff8a3d" stroke-width="3"/>${rs.map((h,i)=>`<circle cx="${X(i)}" cy="${Y(h.total)}" r="4" fill="#ff8a3d"/>`).join('')}</svg>`}
+  $('#app').innerHTML=`<div class="card"><h2>📒 きろく <span class="r">${H.length?'<button class="btn sub sm" id="clr">全部消す</button>':''}</span></h2>
+    ${H.length?'':'<div class="muted small">まだきろくがありません。音読や英作文をすると、ここにたまっていくよ。</div>'}
+    ${spark?`<h3>🎤 音読の点数（平均）の変化</h3>${spark}`:''}
+    ${H.length?`<table class="t" style="margin-top:8px"><tr><th>日時</th><th>種類</th><th>タイトル</th><th>けっか</th></tr>${H.map(h=>`<tr><td class="small">${fmtD(h.d)}</td><td>${h.t==='r'?'🎤 音読':'✏️ 英作文'}</td><td>${esc(h.title)}</td><td class="small">${h.t==='r'?`<b>${h.total}点</b>　${h.wpm}語/分　文末${h.ends}`:`${h.words}語　見直し ${h.first}→${h.n}（${h.checks}回チェック）`}</td></tr>`).join('')}</table>`:''}
+  </div>`;
+  if($('#clr'))$('#clr').onclick=()=>{if(confirm('きろくを全部消します。もとにもどせません。いいですか？')){S.history=[];save();renderLog()}};
+}
+
+/* ================= 先生 ================= */
+const TEA={mode:'make',files:[],text:'',cur:-1,cat:'lr',wtext:''};
+const MARKCATS=[['lr','L と R'],['th','th の音'],['v','v の音'],['f','f の音'],['end','語尾の音'],['si','si と shi'],['vowel','母音'],['kata','カタカナ発音（母音をつけすぎ）'],['acc','アクセント（強く読む位置）'],['gen','その他']];
+V.HINTS.kata={t:'カタカナ発音',d:'子音のあとに「ウ」「オ」をつけないように。例：desk は「デスク」ではなく、最後の k は息だけ。'};
+V.HINTS.acc={t:'アクセント',d:'強く読むところ（アクセント）の位置に注意。お手本を聞いて、強く・長く・高く読むところをまねしよう。'};
+function renderTeacher(){
+  $('#app').innerHTML=`<div class="card"><div class="seg" id="tSeg">${[['make','📌 課題をつくる'],['audio','🎧 音読ファイル'],['essay','📝 英作文の返却']].map(([k,l])=>`<button data-m="${k}" class="${TEA.mode===k?'on':''}">${l}</button>`).join('')}</div></div><div id="tBody"></div>`;
+  $$('#tSeg button').forEach(b=>b.onclick=()=>{TEA.mode=b.dataset.m;renderTeacher()});
+  ({make:tMake,audio:tAudio,essay:tEssay})[TEA.mode]();
+}
+function tMake(){
+  const d=TEA.draft||(TEA.draft={t:'r',ti:'',x:'',p:'',g:40,f:[]});
+  $('#tBody').innerHTML=`<div class="card"><h2>📌 課題をつくって配る</h2>
+    <div class="small muted">リンク（QR）を開いた生徒の端末に、課題の英文やお題が入ります。サーバーは使わず、内容はリンクの中に入っています。</div>
+    <label class="f">種類</label><div class="seg" id="tType"><button data-t="r" class="${d.t==='r'?'on':''}">🎤 音読</button><button data-t="w" class="${d.t==='w'?'on':''}">✏️ 英作文</button></div>
+    <label class="f" for="tTi">タイトル</label><input type="text" id="tTi" value="${esc(d.ti)}" placeholder="${d.t==='r'?'例：Unit 3 Part 1 本文':'例：夏休みの思い出'}">
+    ${d.t==='r'?`<label class="f" for="tX">読ませる英文</label><textarea class="en" id="tX" placeholder="教科書の本文などをはりつけ">${esc(d.x)}</textarea>
+      <label class="f" for="tP">生徒へのひとこと（なくてもOK）</label><input type="text" id="tP" value="${esc(d.p)}" placeholder="例：3回練習してから、いちばんよい録音を出そう">`
+    :`<label class="f" for="tP">お題・条件</label><textarea id="tP" style="min-height:80px" placeholder="例：夏休みにしたことを書こう。いつ・どこで・だれと・何をして・どう思ったか。">${esc(d.p)}</textarea>
+      <label class="f" for="tG">目標の語数</label><input type="number" id="tG" value="${d.g||''}" min="0" max="500" style="max-width:120px">
+      <label class="f">使ってほしい表現</label><div class="chips" id="tF">${C.FEATS.map(([k,l])=>`<button class="chip ${d.f.includes(k)?'on':''}" data-f="${k}">${esc(l)}</button>`).join('')}</div>`}
+    <div class="row" style="margin-top:14px"><button class="btn warm" id="mkLink">🔗 リンクとQRをつくる</button></div>
+    <div id="linkOut"></div></div>`;
+  $$('#tType button').forEach(b=>b.onclick=()=>{readDraft();d.t=b.dataset.t;tMake()});
+  $$('#tF .chip').forEach(b=>b.onclick=()=>{const k=b.dataset.f;d.f=d.f.includes(k)?d.f.filter(x=>x!==k):[...d.f,k];b.classList.toggle('on')});
+  $('#mkLink').onclick=async()=>{
+    readDraft();
+    if(!d.ti)return toast('タイトルを入れてください');
+    if(d.t==='r'&&!/[A-Za-z]/.test(d.x))return toast('英文を入れてください');
+    const obj=d.t==='r'?{t:'r',ti:d.ti,x:d.x,p:d.p}:{t:'w',ti:d.ti,p:d.p,g:+d.g||0,f:d.f};
+    const url=BASE()+'#a='+await packCode(obj);
+    $('#linkOut').innerHTML=`<label class="f">配るリンク</label><div class="row"><input type="text" readonly value="${esc(url)}" class="grow" id="lnk"><button class="btn sm" id="cpL">コピー</button><button class="btn sub sm" id="tryL">ためしに開く</button></div><div class="qr" id="qr" style="margin-top:10px"></div><div class="note">Teams・Classroom などに貼るか、QRを映して読みとらせてください。${url.length>1800?'<br>⚠️ 英文が長いのでQRが細かくなります。リンクで配るのがおすすめです。':''}</div>`;
+    $('#cpL').onclick=()=>copy(url);$('#tryL').onclick=()=>{location.hash=url.split('#')[1];loadHash()};
+    loadQR().then(()=>{try{const q=qrcode(0,'L');q.addData(url);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){$('#qr').innerHTML='<div class="small muted">長すぎてQRにできません。リンクで配ってください。</div>'}});
+  };
+  function readDraft(){d.ti=($('#tTi')||{}).value||'';if($('#tX'))d.x=$('#tX').value;if($('#tP'))d.p=$('#tP').value;if($('#tG'))d.g=+$('#tG').value||0}
+}
+function loadQR(){return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='lib/qrcode.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+
+// 集めた音読ファイルをまとめて分析
+function tAudio(){
+  $('#tBody').innerHTML=`<div class="card"><h2>🎧 集めた音読ファイルをまとめて分析</h2>
+    <div class="small muted">生徒が「録音を保存」したファイル（m4a・mp3・wav・webm・動画も可）をまとめて読みこむと、速さ・なめらかさ・イントネーション・声の大きさを一覧にします。発音は、本文の単語をタップして印をつけると、コメントに入ります。</div>
+    <label class="f" for="taText">本文（生徒が読んだ英文）</label>
+    <textarea class="en" id="taText" placeholder="本文をはりつけ" style="min-height:90px">${esc(TEA.text||(S.assign&&S.assign.t==='r'?S.assign.x:''))}</textarea>
+    <div class="row" style="margin-top:8px"><label class="btn" style="cursor:pointer">📁 ファイルをえらぶ（複数OK）<input type="file" id="taFiles" accept="audio/*,video/*" multiple hidden></label><span class="small muted" id="taMsg"></span></div>
+  </div><div id="taList"></div><div id="taDetail"></div>`;
+  $('#taText').oninput=e=>{TEA.text=e.target.value};
+  $('#taFiles').onchange=e=>handleFiles([...e.target.files]);
+  drawTaList();
+}
+async function handleFiles(files){
+  TEA.text=$('#taText').value.trim();
+  if(!/[A-Za-z]/.test(TEA.text))return toast('先に本文を入れてください');
+  for(let k=0;k<files.length;k++){
+    const f=files[k];$('#taMsg').innerHTML=`<span class="spin"></span> ${k+1}/${files.length}：${esc(f.name)}`;
+    try{const buf=await decode(f);const a=V.analyze(buf,TEA.text);if(!a.ok)throw new Error(a.reason);const gr=V.grade(a,null,S.level);
+      TEA.files.push({name:f.name.replace(/\.[^.]+$/,''),a,gr,url:URL.createObjectURL(f),marks:{},memo:''})}
+    catch(e){TEA.files.push({name:f.name,err:String(e.message||'読みこめませんでした')})}
+    await new Promise(r=>setTimeout(r,10));
+  }
+  $('#taMsg').textContent=`${files.length}件を分析しました`;
+  drawTaList();
+}
+function drawTaList(){
+  const box=$('#taList');if(!box)return;
+  if(!TEA.files.length){box.innerHTML='';return}
+  box.innerHTML=`<div class="card"><h2>一覧 <span class="r"><button class="btn sub sm" id="taCsv">CSVで保存</button> <button class="btn sub sm" id="taClr">クリア</button></span></h2>
+  <div style="overflow-x:auto"><table class="t"><tr><th>ファイル</th><th>速さ<br>(語/分)</th><th>なめらかさ</th><th>イントネーション</th><th>文末</th><th>声</th><th></th></tr>
+  ${TEA.files.map((f,i)=>f.err?`<tr><td>${esc(f.name)}</td><td colspan="6" class="small muted">${esc(f.err)}</td></tr>`:`<tr class="click" data-i="${i}"><td>${esc(f.name)}</td><td>${Math.round(f.a.wpm)} ${f.gr.sc.speed<80?'<span class="tag bad">!</span>':''}</td><td>${f.gr.sc.smooth}</td><td>${f.gr.sc.into}</td><td>${f.gr.endOk}/${f.gr.endN}</td><td>${f.gr.sc.voice}</td><td>${Object.keys(f.marks).length?'✍️':''}${TEA.cur===i?'◀':''}</td></tr>`).join('')}</table></div>
+  <div class="note">行をタップすると、くわしいけっかとコメントづくり。点数は機械の目安です。最後は先生の耳で判断してください。</div></div>`;
+  $$('#taList tr.click').forEach(r=>r.onclick=()=>{TEA.cur=+r.dataset.i;drawTaList();drawTaDetail()});
+  $('#taClr').onclick=()=>{if(confirm('一覧を消しますか？')){TEA.files.forEach(f=>f.url&&URL.revokeObjectURL(f.url));TEA.files=[];TEA.cur=-1;drawTaList();$('#taDetail').innerHTML=''}};
+  $('#taCsv').onclick=()=>{
+    const rows=[['ファイル','速さ(語/分)','速さ点','なめらかさ','イントネーション','文末(合/数)','声','発音メモ','コメント']];
+    TEA.files.filter(f=>!f.err).forEach(f=>rows.push([f.name,Math.round(f.a.wpm),f.gr.sc.speed,f.gr.sc.smooth,f.gr.sc.into,`${f.gr.endOk}/${f.gr.endN}`,f.gr.sc.voice,markSummary(f),teacherComment(f).replace(/\n/g,' ')]));
+    const csv='﻿'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='音読チェック.csv';a.click();
+  };
+}
+function markSummary(f){const by={};Object.entries(f.marks).forEach(([i,c])=>{(by[c]=by[c]||[]).push(V.textWords(TEA.text)[+i].w)});return Object.entries(by).map(([c,ws])=>`${V.HINTS[c].t}：${ws.join(', ')}`).join('／')}
+function teacherComment(f){
+  const g=f.gr;const lines=[];
+  lines.push(`【よかったところ】${g.good.join('')||'最後まで読みきれました。'}`);
+  const nx=g.next.slice(0,2).map(n=>n.t);
+  const by={};Object.entries(f.marks).forEach(([i,c])=>{(by[c]=by[c]||[]).push(V.textWords(TEA.text)[+i].w)});
+  Object.entries(by).forEach(([c,ws])=>nx.push(`${V.HINTS[c].t}（${[...new Set(ws)].join(', ')}）`));
+  lines.push(`【次のチャレンジ】${nx.join('／')||'気持ちをこめて読もう。'}`);
+  Object.keys(by).forEach(c=>lines.push(`・${V.HINTS[c].t} のコツ：${V.HINTS[c].d}`));
+  if(f.memo)lines.push(f.memo);
+  return lines.join('\n');
+}
+function drawTaDetail(){
+  const f=TEA.files[TEA.cur];const box=$('#taDetail');if(!f||f.err){box.innerHTML='';return}
+  const marks=Object.fromEntries(Object.entries(f.marks).map(([k])=>[k,true]));
+  box.innerHTML=`<div class="card"><h2>🎧 ${esc(f.name)}</h2>
+    <audio controls src="${f.url}" style="width:100%"></audio>
+    <div class="scores" style="margin-top:10px">${ring(f.gr.sc.speed,'速さ',`1分に${Math.round(f.a.wpm)}語`,'var(--o)')}${ring(f.gr.sc.smooth,'なめらかさ',f.a.extra?`途中で止まる ${f.a.extra}回`:'区切りOK','var(--g)')}${ring(f.gr.sc.into,'イントネーション',`文末 ${f.gr.endOk}/${f.gr.endN}`,'var(--p)')}${ring(f.gr.sc.voice,'声の大きさ','','var(--b)')}</div>
+    ${chartSVG(f.a)}
+    <h3>✍️ 発音の印（種類をえらんで、本文の単語をタップ）</h3>
+    <div class="chips" id="catChips">${MARKCATS.map(([k,l])=>`<button class="chip ${TEA.cat===k?'on':''}" data-c="${k}">${esc(l)}</button>`).join('')}</div>
+    <div class="passage" id="tPassage" style="margin-top:8px">${passageHTML(TEA.text,{marks,guide:true})}</div>
+    <label class="f" for="tMemo">ひとこと（コメントの最後に入ります）</label><input type="text" id="tMemo" value="${esc(f.memo)}" placeholder="例：前回より声が大きくなりました！">
+    <h3>💬 返すコメント</h3><textarea id="tCom" style="min-height:140px">${esc(teacherComment(f))}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="cpCom">📋 コメントをコピー</button>${TEA.cur<TEA.files.length-1?'<button class="btn sub" id="nextF">次の人 ▶</button>':''}</div></div>`;
+  $$('#catChips .chip').forEach(b=>b.onclick=()=>{TEA.cat=b.dataset.c;$$('#catChips .chip').forEach(x=>x.classList.toggle('on',x===b))});
+  $('#tPassage').onclick=e=>{const w=e.target.closest('.w');if(!w)return;const i=w.dataset.i;if(f.marks[i])delete f.marks[i];else f.marks[i]=TEA.cat;w.classList.toggle('mk',!!f.marks[i]);$('#tCom').value=teacherComment(f);TTS.speak(w.textContent,{rate:0.8})};
+  $('#tMemo').oninput=e=>{f.memo=e.target.value;$('#tCom').value=teacherComment(f)};
+  $('#cpCom').onclick=()=>copy($('#tCom').value);
+  if($('#nextF'))$('#nextF').onclick=()=>{TEA.cur++;drawTaList();drawTaDetail();$('#taDetail').scrollIntoView({behavior:'smooth'})};
+}
+
+// 英作文の返却プリント
+function tEssay(){
+  $('#tBody').innerHTML=`<div class="card"><h2>📝 英作文をチェックして返却プリント</h2>
+    <div class="small muted">生徒の英作文をはりつけて「チェック」。答えは書かず、まちがいの場所（番号）とヒントだけのプリントを印刷できます。複数の人の分は、<b>---</b> だけの行で区切ってはりつけると、1人1枚で印刷できます（1行目に名前を書くと見出しになります：<span class="en">名前: 山田</span>）。</div>
+    <label class="f" for="teText">英作文</label>
+    <textarea class="en" id="teText" style="min-height:180px" placeholder="名前: 山田&#10;I like soccer. ...&#10;---&#10;名前: 佐藤&#10;...">${esc(TEA.wtext)}</textarea>
+    <label class="small" style="display:block;margin-top:6px"><input type="checkbox" id="teH2" ${TEA.h2?'checked':''}> ヒント②（ルールの説明）も印刷する</label>
+    <div class="row" style="margin-top:10px"><button class="btn warm" id="teChk">🔍 チェック</button><button class="btn sub" id="tePrint">🖨️ 返却プリントを印刷</button></div>
+  </div><div id="teOut"></div>`;
+  $('#teText').oninput=e=>{TEA.wtext=e.target.value};
+  $('#teH2').onchange=e=>{TEA.h2=e.target.checked};
+  $('#teChk').onclick=()=>{const list=splitEssays($('#teText').value);if(!list.length)return toast('英作文を入れてください');
+    $('#teOut').innerHTML=list.map((x,k)=>{const r=C.check(x.text);const nE=r.issues.filter(i=>i.lv==='err').length,nW=r.issues.filter(i=>i.lv==='warn').length;
+      return `<div class="card"><h2>${esc(x.name||('#'+(k+1)))} <span class="r small">${r.stats.words}語・なおそう ${nE}・たしかめよう ${nW}</span></h2><div class="marked">${markedHTML(x.text,r.issues,-1)}</div>
+      <div class="hints">${r.issues.map((it,i)=>`<div class="hint"><div class="hd"><span class="num ${it.lv==='err'?'':it.lv}">${i+1}</span><b>${esc(it.title)}</b><span class="q">“${esc(it.text)}”</span></div><div class="small">💭 ${it.h1}</div>${it.h2?`<div class="small muted">💡 ${it.h2}</div>`:''}</div>`).join('')}</div>
+      <div class="chips" style="margin-top:8px">${featChips(r.feats,[])}</div></div>`}).join('')};
+  $('#tePrint').onclick=()=>{const list=splitEssays($('#teText').value);if(!list.length)return toast('英作文を入れてください');printSheets(list,!!TEA.h2)};
+}
+function splitEssays(raw){
+  return raw.split(/^\s*-{3,}\s*$/m).map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(?:名前|なまえ|name)\s*[:：]\s*(.+)\n/i);return m?{name:m[1].trim(),text:s.slice(m[0].length).trim()}:{name:'',text:s}}).filter(x=>/[A-Za-z]/.test(x.text));
+}
+function printSheets(list,withH2){
+  $('#print').innerHTML=list.map(x=>{const r=C.check(x.text);
+    return `<div class="sheet"><div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:10px"><b style="font-size:16pt">英作文 見直しシート</b><span>名前：${esc(x.name)||'＿＿＿＿＿＿＿＿＿＿'}</span></div>
+    <div style="font-size:10.5pt;margin-bottom:6px">番号のところを見直そう。答えは書いていません。ヒントを読んで、自分で考えて直そう。</div>
+    <div class="marked">${markedHTML(x.text,r.issues,-1)}</div>
+    <div class="hints">${r.issues.map((it,i)=>`<div class="hint"><div class="hd"><span class="num ${it.lv==='err'?'':it.lv}">${i+1}</span><b>${esc(it.title)}</b>　<span class="q">“${esc(it.text)}”</span></div><div>💭 ${it.h1}</div>${withH2&&it.h2?`<div style="font-size:10.5pt">💡 ${it.h2}</div>`:''}<div style="border-bottom:1px dotted #999;height:22px"></div></div>`).join('')||'<div>見直しポイントは見つかりませんでした。内容をもっとくわしくしてみよう！</div>'}</div>
+    <div style="margin-top:8px;font-size:10.5pt">語数：${r.stats.words}語　使えている表現：${r.feats.filter(f=>f.ex).map(f=>f.label).join('、')||'—'}</div></div>`}).join('');
+  setTimeout(()=>window.print(),80);
+}
+
+/* ================= リンクで来たとき ================= */
+async function loadHash(){
+  const h=location.hash;const m=h.match(/^#a=(.+)$/);if(!m)return false;
+  try{const a=await unpackCode(decodeURIComponent(m[1]));if(!a||!a.t)throw 0;S.assign=a;save();history.replaceState(null,'',location.pathname);toast('先生からの課題を受けとりました',3000);go(a.t==='r'?'read':'write');return true}
+  catch(_){toast('リンクが正しくないようです');return false}
+}
+window.addEventListener('hashchange',loadHash);
+(async()=>{if(!(await loadHash()))go('home')})();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
