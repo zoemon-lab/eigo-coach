@@ -1,5 +1,5 @@
 // オフラインでも動くようにアプリ本体をキャッシュ（index.html などを変えたら CACHE の番号を上げる）
-const CACHE='eigocoach-v1';
+const CACHE='eigocoach-v2';
 const ASSETS=['./','./index.html','./words.js','./checker.js','./voice.js','./lib/qrcode.js','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting()});
 // 同じドメインのほかのアプリのキャッシュは消さない

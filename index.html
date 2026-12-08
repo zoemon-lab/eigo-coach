@@ -101,6 +101,16 @@ label.f{display:block;font-weight:800;font-size:14px;margin:10px 0 4px}
 .passage .ar{font-family:var(--font);font-size:15px;font-weight:800;margin-left:2px;vertical-align:4px}
 .passage .ar.up{color:var(--r)} .passage .ar.down{color:var(--b)}
 .passage .sl{color:var(--o);font-weight:800;margin:0 2px}
+.passage.stress .fn{font-size:.8em;color:var(--muted)}
+.passage.stress .cw{font-weight:700}
+.passage .acc{position:relative;font-weight:800;color:var(--a2)}
+.passage .acc::before{content:'';position:absolute;left:50%;top:-.12em;width:.3em;height:.3em;border-radius:50%;background:var(--o);transform:translateX(-50%)}
+.passage .w.sub .acc,.passage .w.mk .acc{color:inherit}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,30,30,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
+.mbox{background:var(--card);border-radius:20px;max-width:760px;width:100%;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#ocrCanvas{display:block;max-width:100%;max-height:58vh;margin:8px auto;border-radius:10px;touch-action:none;background:#eee}
+.photo img{max-width:100%;max-height:260px;border-radius:12px;border:1px solid var(--line);display:block;margin-top:6px}
+.wc{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--a3)}
 @media (prefers-color-scheme:dark){.passage .w.sub{background:#5a3412;color:#ffd9b5}.passage .w.mk{background:#33245c;color:#d9c8ff}}
 .sent-list{list-style:none;margin:0;padding:0}
 .sent-list li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-family:var(--en)}
@@ -210,6 +220,17 @@ details.help summary{cursor:pointer;font-weight:800;color:var(--a2)}
   <button data-tab="log"><span class="i">📒</span>きろく</button>
   <button data-tab="teacher"><span class="i">🧑‍🏫</span>先生</button>
 </nav>
+<div id="ocrModal" class="modal" hidden><div class="mbox">
+  <div class="row sp"><b id="ocrTitle"></b><button class="btn sub sm" id="ocrClose">とじる</button></div>
+  <div class="note" id="ocrNote"></div>
+  <div class="row" style="margin-top:8px"><label class="btn warm" style="cursor:pointer">📷 写真をとる・えらぶ<input type="file" id="ocrFile" accept="image/*" hidden></label></div>
+  <div id="ocrCrop" hidden>
+    <div class="small" style="margin-top:8px">読みとりたい所を<b>指でなぞって囲む</b>と、そこだけ読みとります（囲まなければ全体）。日本語や絵の部分は囲みから外すと正確になります。</div>
+    <canvas id="ocrCanvas"></canvas>
+    <div class="row"><button class="btn sub sm" id="ocrRot">↻ 回転</button><button class="btn sub sm" id="ocrSelClr">囲みを消す</button><button class="btn" id="ocrGo">🔍 読みとる</button></div>
+    <div id="ocrProg" hidden style="margin-top:8px"><div class="bar"><i id="ocrBar" style="width:0"></i></div><div class="small" id="ocrMsg"></div></div>
+  </div>
+</div></div>
 <div id="print"></div>
 <script src="words.js"></script>
 <script src="checker.js"></script>
@@ -220,7 +241,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const V=window.EC_VOICE,C=window.EC_CHECK;
 const KEY='eigocoach.v1';
-const S=Object.assign({name:'',level:2,rate:0.85,voice:'',recog:true,history:[],draft:'',drafts:{},assign:null,guide:true},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const S=Object.assign({name:'',level:2,rate:0.85,voice:'',recog:true,history:[],draft:'',drafts:{},assign:null,guide:true,stress:true},JSON.parse(localStorage.getItem(KEY)||'{}'));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
 let TAB='home';
 function toast(m,ms=2200){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
@@ -351,11 +372,27 @@ function passageHTML(text,opt={}){
     html+=renderBetween(between,pos,ends,opt);
     const st=opt.align?opt.align.words[i].st:'';
     const mk=opt.marks&&opt.marks[i]?' mk':'';
-    html+=`<span class="w ${st==='sub'?'sub':st==='miss'?'miss':''}${mk}${opt.sel===i?' sel':''}" data-i="${i}">${esc(w.w)}</span>`;
+    const sk=stressMark(w.w,opt);
+    html+=`<span class="w ${st==='sub'?'sub':st==='miss'?'miss':''}${mk}${sk.c}${opt.sel===i?' sel':''}" data-i="${i}">${sk.h}</span>`;
     pos=w.e;
   });
   html+=renderBetween(text.slice(pos),pos,ends,opt);
   return html;
+}
+const FN=new Set("a an the to of in on at for with from by and but or as than if that is am are was were be been do does did have has had can could will would should must i me my you your he him his she her it its we us our they them their some any there i'm it's".split(' '));
+function stressInfo(lower){
+  const D=window.EC_WORDS.STRESS;if(D[lower])return D[lower];
+  for(const [re,rep] of [[/ies$/,'y'],[/ied$/,'y'],[/es$/,''],[/s$/,''],[/ed$/,''],[/d$/,''],[/ing$/,''],[/ing$/,'e'],[/er$/,''],[/est$/,''],[/'s$/,'']]){if(re.test(lower)){const b=lower.replace(re,rep);if(D[b])return D[b]}}
+  return null;
+}
+function stressMark(word,opt){
+  if(!S.stress||opt.guide===false)return {c:'',h:esc(word)};
+  const lower=word.toLowerCase().replace(/’/g,"'");
+  if(FN.has(lower))return {c:' fn',h:esc(word)};
+  const inf=stressInfo(lower);
+  if(inf){let a=0;for(let k=0;k<inf.i;k++)a+=inf.sy[k].length;const b=a+inf.sy[inf.i].length;
+    if(lower.slice(a,b)===inf.sy[inf.i])return {c:' cw',h:esc(word.slice(0,a))+`<span class="acc">${esc(word.slice(a,b))}</span>`+esc(word.slice(b))}}
+  return {c:' cw',h:esc(word)};
 }
 function renderBetween(str,offset,ends,opt){
   let out='';
@@ -376,8 +413,9 @@ function renderRead(){
   <div class="card">
     <h2>📖 読む文 ${inAssign?'':`<span class="r"><button class="btn sub sm" id="pickBtn">${text?'文をかえる':'文をえらぶ'}</button></span>`}</h2>
     <div id="picker" ${text&&!READ.picking?'hidden':''}></div>
-    ${text?`<div class="row sp" style="margin-bottom:6px"><b>${esc(title)}</b><label class="small"><input type="checkbox" id="guideChk" ${S.guide?'checked':''}> 読み方ガイド（↗↘ /）</label></div>
-    <div class="passage" id="passage">${passageHTML(text,{align:READ.result&&READ.result.align,sel:READ.sel})}</div>
+    ${text?`<div class="row sp" style="margin-bottom:6px"><b>${esc(title)}</b><span class="row"><label class="small"><input type="checkbox" id="guideChk" ${S.guide?'checked':''}> ↗↘ /</label><label class="small"><input type="checkbox" id="stressChk" ${S.stress?'checked':''}> 強弱ガイド</label></span></div>
+    ${S.stress?'<div class="note" style="margin:-2px 0 6px">太字＝強く読む単語、<b style="color:var(--o)">●</b>の音節＝いちばん強く、小さい灰色の単語＝軽く短く。単語をタップすると1語ずつ練習できるよ。</div>':''}
+    <div class="passage${S.stress?' stress':''}" id="passage">${passageHTML(text,{align:READ.result&&READ.result.align,sel:READ.sel})}</div>
     <div id="wordPop"></div>`:''}
   </div>
   ${text?`<div class="card">
@@ -405,6 +443,7 @@ function renderRead(){
   if(!text||READ.picking){READ.picking=true;renderPicker();if($('#picker'))$('#picker').hidden=false}
   if(!text)return;
   $('#guideChk').onchange=e=>{S.guide=e.target.checked;save();renderRead()};
+  $('#stressChk').onchange=e=>{S.stress=e.target.checked;save();renderRead()};
   $('#playAll').onclick=()=>speakPassage(text,0);
   $('#stopTts').onclick=()=>{TTS.stop();$$('#passage .w.now').forEach(x=>x.classList.remove('now'))};
   $('#rate2').oninput=e=>{S.rate=+e.target.value;$('#rateV2').textContent=S.rate.toFixed(2);save()};
@@ -422,7 +461,9 @@ function renderPicker(){
   box.innerHTML=`<div class="small muted" style="margin-bottom:6px">見本の文をえらぶか、教科書の文などをはりつけてね。</div>
   <div class="chips" style="margin-bottom:10px">${SAMPLES.map((s,i)=>`<button class="chip ${s.g==lv?'on':''}" data-sm="${i}">中${s.g}・${esc(s.t)}</button>`).join('')}</div>
   <textarea class="en" id="ownText" placeholder="ここに英文をはりつけ・入力（例：教科書の本文）" style="min-height:90px">${esc(READ.src==='own'?READ.text:'')}</textarea>
+  <div class="row" style="margin-top:8px"><button class="btn sub sm" id="ocrOwn">📷 教科書・プリントの写真から読みとる</button></div>
   <div class="row" style="margin-top:8px"><input type="text" id="ownTitle" placeholder="タイトル（なくてもOK）" style="max-width:260px" value="${esc(READ.src==='own'?READ.title:'')}"><button class="btn" id="useOwn">この文で練習する</button></div>`;
+  $('#ocrOwn').onclick=()=>openOCR({kind:'print',title:'📷 写真から英文を読みとる',onDone:t=>{$('#ownText').value=t;toast('読みとりました。写真と見くらべて、まちがいを直してから「この文で練習する」を押してね',4500)}});
   $$('[data-sm]').forEach(b=>b.onclick=()=>{const s=SAMPLES[+b.dataset.sm];Object.assign(READ,{src:'sample',text:s.x,title:s.t,result:null,sel:-1,picking:false});renderRead()});
   $('#useOwn').onclick=()=>{const t=$('#ownText').value.trim();if(!/[A-Za-z]/.test(t))return toast('英文を入れてね');Object.assign(READ,{src:'own',text:t,title:$('#ownTitle').value.trim()||'自分でえらんだ文',result:null,sel:-1,picking:false});renderRead()};
 }
@@ -435,12 +476,48 @@ function wordPop(i){
   const {text}=curText();const w=V.textWords(text)[i];if(!w)return;
   READ.sel=i;$$('#passage .w').forEach(x=>x.classList.toggle('sel',+x.dataset.i===i));
   const al=READ.result&&READ.result.align;const r=al&&al.words[i];
-  let body=`<div class="row sp"><b class="en" style="font-size:20px">${esc(w.w)}</b><div class="row"><button class="btn sm" id="pw1">▶ お手本</button><button class="btn sub sm" id="pw2">ゆっくり</button></div></div>`;
+  const inf=stressInfo(w.w.toLowerCase());
+  let body=`<div class="row sp"><b class="en" style="font-size:20px">${esc(w.w)}${inf?`<span class="small muted" style="font-family:var(--font);font-weight:600">　強く読む所：<span class="en">${inf.sy.map((x,k)=>k===inf.i?`<b style="color:var(--o)">${esc(x.toUpperCase())}</b>`:esc(x)).join('・')}</span></span>`:''}</b><div class="row"><button class="btn sm" id="pw1">▶ お手本</button><button class="btn sub sm" id="pw2">ゆっくり</button><button class="btn warm sm" id="pw3">🎤 言ってみる</button></div></div>`;
   if(r&&r.st==='sub'){const h=V.HINTS[r.hint||'gen'];body+=`<div style="margin-top:6px">「<b class="en">${esc(r.heard.join(' ')||'?')}</b>」と聞こえたよ。</div><div class="h2"><b>${esc(h.t)}</b>：${esc(h.d)}</div>`}
   else if(r&&r.st==='miss')body+=`<div style="margin-top:6px">この単語は聞き取れなかったよ。読みとばしていないか、はっきり読めていたか確かめよう。</div>`;
   else if(r)body+=`<div class="small muted" style="margin-top:6px">✓ この単語は伝わっていたよ。</div>`;
-  $('#wordPop').innerHTML=`<div class="pop">${body}</div>`;
+  $('#wordPop').innerHTML=`<div class="pop">${body}<div id="wcRes"></div></div>`;
   $('#pw1').onclick=()=>TTS.speak(w.w,{rate:S.rate});$('#pw2').onclick=()=>TTS.speak(w.w,{rate:0.55});
+  $('#pw3').onclick=()=>wordCheck(w.w);
+}
+
+/* ---- 1語ずつチェック ---- */
+let WC_BUSY=false;
+async function wordCheck(word){
+  if(WC_BUSY||REC.on)return;
+  const box=$('#wcRes');TTS.stop();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return toast('この環境ではマイクが使えません');
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return toast('マイクが使えません。ブラウザの設定でマイクを「許可」にしてね',3500)}
+  WC_BUSY=true;
+  const types=['audio/webm;codecs=opus','audio/mp4','audio/webm'];const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.start();box.innerHTML=`<div class="wc">🎤 どうぞ！「<b class="en">${esc(word)}</b>」と1回言ってね</div>`;
+  const alts=[];let err=null;
+  await new Promise(res=>{
+    if(S.recog&&SR){try{const r=new SR();r.lang='en-US';r.continuous=false;r.interimResults=false;r.maxAlternatives=5;if(recogLocal==='available'&&'processLocally' in r)r.processLocally=true;
+      r.onresult=e=>{const x=e.results[0];for(let k=0;k<x.length;k++)alts.push(x[k].transcript)};r.onerror=e=>{err=e.error};r.onend=()=>res();r.start();setTimeout(()=>{try{r.stop()}catch(_){}},4000);setTimeout(res,6000)}catch(_){err='start';setTimeout(res,2500)}}
+    else setTimeout(res,2500);
+  });
+  await new Promise(r=>setTimeout(r,250));
+  const stopped=new Promise(r=>{rec.onstop=r});rec.stop();await stopped;stream.getTracks().forEach(t=>t.stop());
+  const url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||mime}));
+  const tn=V.norm(word);const toks=a=>a.toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean).map(V.norm);
+  const A=alts.map(toks);const top=A[0]||[];
+  let msg;
+  if(top.includes(tn))msg='◎ ばっちり伝わったよ！';
+  else if(A.some(a=>a.includes(tn)))msg=`○ だいたい伝わったよ（「${esc(alts[0])}」とも聞こえた）。もう少しはっきり言うと◎`;
+  else if(alts.length){const h=V.HINTS[V.pronHint(tn,top.join(' '))];msg=`「<b class="en">${esc(alts[0])}</b>」と聞こえたよ。<div class="h2"><b>${esc(h.t)}</b>：${esc(h.d)}</div>`}
+  else if(err==='network')msg='単語チェックのサーバーにつながりませんでした。自分の声とお手本を聞きくらべてみよう。';
+  else if(!(S.recog&&SR))msg='自分の声とお手本を聞きくらべてみよう。';
+  else msg='うまく聞き取れなかったよ。マイクに近づいて、もう一度ためしてね。';
+  box.innerHTML=`<div class="wc">${msg}<div class="row" style="margin-top:6px"><audio controls src="${url}" style="height:36px;max-width:220px"></audio><button class="btn sub sm" id="wcModel">▶ お手本</button><button class="btn warm sm" id="wcAgain">🎤 もう一度</button></div></div>`;
+  $('#wcModel').onclick=()=>TTS.speak(word,{rate:S.rate});$('#wcAgain').onclick=()=>wordCheck(word);
+  WC_BUSY=false;
 }
 
 /* ---- 録音と音声認識 ---- */
@@ -575,7 +652,8 @@ function chartSVG(a){
     const ex=e.expect==='up'?'↗':'↘',got=e.got==='up'?'↗':e.got==='down'?'↘':e.got==='flat'?'→':'';
     segs+=`<text x="${xb-4}" y="20" font-size="16" font-weight="900" text-anchor="end" fill="${e.ok?'#2b9a5a':'#e5484d'}">${got}</text>`});
   let bars='';a.curve.forEach(([t,,v])=>{if(v&&t>=x0&&t<=x1)bars+=`<rect x="${X(t)}" y="${H-26}" width="${(W-pad*2)/((x1-x0)/0.02)+0.6}" height="8" fill="#ff8a3d" opacity=".55"/>`});
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="声の高さのグラフ">${segs}<line x1="${pad}" x2="${W-pad}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9ab5b2" stroke-dasharray="4 4"/><path d="${path}" fill="none" stroke="#8a5cf0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${bars}<text x="${pad}" y="${H-6}" font-size="11" fill="#5f7775">オレンジ＝声を出していたところ　すき間＝間（ポーズ）　紫の線＝声の高さ</text></svg>`;
+  let dots='';(a.pkList||[]).forEach(p=>{if(p.t<x0||p.t>x1)return;const r=Math.max(2.5,Math.min(9,3.5+p.v*0.9));dots+=`<circle cx="${X(p.t)}" cy="${H-38}" r="${r}" fill="#0f8f8a" opacity=".75"/>`});
+  return `<svg class="chart" viewBox="0 0 ${W} ${H+4}" role="img" aria-label="声の高さのグラフ">${segs}<line x1="${pad}" x2="${W-pad}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9ab5b2" stroke-dasharray="4 4"/><path d="${path}" fill="none" stroke="#8a5cf0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${bars}${dots}<text x="${pad}" y="${H-4}" font-size="11" fill="#5f7775">紫の線＝声の高さ　緑の●＝声の山（大きいほど強い）　オレンジ＝声を出していたところ</text></svg>`;
 }
 function bindResult(){
   const R=READ.result;
@@ -608,9 +686,14 @@ function renderWrite(){
   </div>`}
   <div class="card">
     <h2>✏️ 書こう <span class="r muted" id="wc">0語</span></h2>
+    ${WR.photo?`<details class="photo" open><summary class="small" style="cursor:pointer;font-weight:800">📷 ノートの写真（見くらべて、読みまちがいを直そう）</summary><img src="${WR.photo}" alt="ノートの写真"></details>`:''}
     <textarea class="en" id="essay" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="ここに英語で書こう。\n例：I like soccer. I play it every day." style="min-height:180px;font-size:18px">${esc(draft)}</textarea>
     ${topic&&topic.goal?`<div class="bar" style="margin-top:6px"><i id="goalBar" style="width:0"></i></div>`:''}
-    <div class="row" style="margin-top:10px"><button class="btn warm" id="chk">🔍 チェックする</button><button class="btn sub" id="ttsMine">🔊 読み上げて聞く</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn warm" id="chk">🔍 チェックする</button><button class="btn sub" id="ttsMine">🔊 読み上げて聞く</button><button class="btn sub" id="ocrNoteBtn">📷 ノートの写真から</button></div>
+    <details class="help" style="margin-top:6px"><summary>手書きの読みとりについて（うまく読めないとき）</summary>
+      <p class="small">このアプリの読みとりは、ていねいなブロック体なら読めることがあります。読みとった文は、<b>ノートと見くらべて直してから</b>チェックしよう（読みとりが自動でつづりを直してしまうこともあるので注意）。</p>
+      <p class="small">端末の機能でも読みとれます：<b>iPad</b>…カメラか写真アプリで文字の上の「テキスト認識表示」ボタン → 全部選択 → コピー → ここに貼りつけ。Apple Pencil なら、この欄に直接手書きすると文字になります（スクリブル）。<b>Chromebook</b>…画像を Google レンズで開いて「テキスト」→ コピー（ネット環境によって使えないことがあります）。<b>Windows</b>…Snipping Tool の「テキスト アクション」。</p>
+    </details>
     <div class="note">読み上げを聞くと、自分で気づけることもあるよ。チェックは「まちがいの場所」と「ヒント」だけ。答えは自分で考えよう。</div>
   </div>
   <div id="wres"></div>`;
@@ -622,6 +705,10 @@ function renderWrite(){
   ta.oninput=upd;upd();
   $('#chk').onclick=()=>runCheck(topic);
   $('#ttsMine').onclick=()=>{const t=ta.value.trim();if(!t)return toast('まず書いてみよう');TTS.speak(t)};
+  $('#ocrNoteBtn').onclick=()=>openOCR({kind:'hand',title:'📷 ノートの写真から読みとる',note:'手書きの読みとりは目安です。読みとった文は、ノートと見くらべて直してからチェックしよう。',onDone:(t,img)=>{
+    const cur=$('#essay').value.trim();let v=t;
+    if(cur&&!confirm('今書いてある文を、読みとった文に置きかえますか？\n（キャンセルなら後ろに足します）'))v=cur+'\n'+t;
+    S.drafts[wrKey()]=v;save();WR.photo=img;WR.res=null;renderWrite();toast('読みとりました。ノートと見くらべて直してからチェックしよう',4500)}});
   if(WR.res)drawWres(topic);
 }
 function runCheck(topic){
@@ -746,7 +833,7 @@ function tMake(){
     <div class="small muted">リンク（QR）を開いた生徒の端末に、課題の英文やお題が入ります。サーバーは使わず、内容はリンクの中に入っています。</div>
     <label class="f">種類</label><div class="seg" id="tType"><button data-t="r" class="${d.t==='r'?'on':''}">🎤 音読</button><button data-t="w" class="${d.t==='w'?'on':''}">✏️ 英作文</button></div>
     <label class="f" for="tTi">タイトル</label><input type="text" id="tTi" value="${esc(d.ti)}" placeholder="${d.t==='r'?'例：Unit 3 Part 1 本文':'例：夏休みの思い出'}">
-    ${d.t==='r'?`<label class="f" for="tX">読ませる英文</label><textarea class="en" id="tX" placeholder="教科書の本文などをはりつけ">${esc(d.x)}</textarea>
+    ${d.t==='r'?`<label class="f" for="tX">読ませる英文</label><textarea class="en" id="tX" placeholder="教科書の本文などをはりつけ">${esc(d.x)}</textarea><div class="row" style="margin-top:6px"><button class="btn sub sm" id="ocrTX">📷 写真から読みとる</button></div>
       <label class="f" for="tP">生徒へのひとこと（なくてもOK）</label><input type="text" id="tP" value="${esc(d.p)}" placeholder="例：3回練習してから、いちばんよい録音を出そう">`
     :`<label class="f" for="tP">お題・条件</label><textarea id="tP" style="min-height:80px" placeholder="例：夏休みにしたことを書こう。いつ・どこで・だれと・何をして・どう思ったか。">${esc(d.p)}</textarea>
       <label class="f" for="tG">目標の語数</label><input type="number" id="tG" value="${d.g||''}" min="0" max="500" style="max-width:120px">
@@ -754,6 +841,7 @@ function tMake(){
     <div class="row" style="margin-top:14px"><button class="btn warm" id="mkLink">🔗 リンクとQRをつくる</button></div>
     <div id="linkOut"></div></div>`;
   $$('#tType button').forEach(b=>b.onclick=()=>{readDraft();d.t=b.dataset.t;tMake()});
+  if($('#ocrTX'))$('#ocrTX').onclick=()=>openOCR({kind:'print',title:'📷 写真から英文を読みとる',onDone:t=>{$('#tX').value=t;d.x=t;toast('読みとりました。写真と見くらべて直してください',4000)}});
   $$('#tF .chip').forEach(b=>b.onclick=()=>{const k=b.dataset.f;d.f=d.f.includes(k)?d.f.filter(x=>x!==k):[...d.f,k];b.classList.toggle('on')});
   $('#mkLink').onclick=async()=>{
     readDraft();
@@ -774,10 +862,11 @@ function tAudio(){
   $('#tBody').innerHTML=`<div class="card"><h2>🎧 集めた音読ファイルをまとめて分析</h2>
     <div class="small muted">生徒が「録音を保存」したファイル（m4a・mp3・wav・webm・動画も可）をまとめて読みこむと、速さ・なめらかさ・イントネーション・声の大きさを一覧にします。発音は、本文の単語をタップして印をつけると、コメントに入ります。</div>
     <label class="f" for="taText">本文（生徒が読んだ英文）</label>
-    <textarea class="en" id="taText" placeholder="本文をはりつけ" style="min-height:90px">${esc(TEA.text||(S.assign&&S.assign.t==='r'?S.assign.x:''))}</textarea>
+    <textarea class="en" id="taText" placeholder="本文をはりつけ" style="min-height:90px">${esc(TEA.text||(S.assign&&S.assign.t==='r'?S.assign.x:''))}</textarea><div class="row" style="margin-top:6px"><button class="btn sub sm" id="ocrTA">📷 写真から読みとる</button></div>
     <div class="row" style="margin-top:8px"><label class="btn" style="cursor:pointer">📁 ファイルをえらぶ（複数OK）<input type="file" id="taFiles" accept="audio/*,video/*" multiple hidden></label><span class="small muted" id="taMsg"></span></div>
   </div><div id="taList"></div><div id="taDetail"></div>`;
   $('#taText').oninput=e=>{TEA.text=e.target.value};
+  $('#ocrTA').onclick=()=>openOCR({kind:'print',title:'📷 写真から英文を読みとる',onDone:t=>{$('#taText').value=t;TEA.text=t;toast('読みとりました。写真と見くらべて直してください',4000)}});
   $('#taFiles').onchange=e=>handleFiles([...e.target.files]);
   drawTaList();
 }
@@ -848,11 +937,13 @@ function tEssay(){
     <div class="small muted">生徒の英作文をはりつけて「チェック」。答えは書かず、まちがいの場所（番号）とヒントだけのプリントを印刷できます。複数の人の分は、<b>---</b> だけの行で区切ってはりつけると、1人1枚で印刷できます（1行目に名前を書くと見出しになります：<span class="en">名前: 山田</span>）。</div>
     <label class="f" for="teText">英作文</label>
     <textarea class="en" id="teText" style="min-height:180px" placeholder="名前: 山田&#10;I like soccer. ...&#10;---&#10;名前: 佐藤&#10;...">${esc(TEA.wtext)}</textarea>
+    <div class="row" style="margin-top:6px"><button class="btn sub sm" id="ocrTE">📷 ノートの写真から足す</button><span class="small muted">（手書きは目安。見くらべて直してください）</span></div>
     <label class="small" style="display:block;margin-top:6px"><input type="checkbox" id="teH2" ${TEA.h2?'checked':''}> ヒント②（ルールの説明）も印刷する</label>
     <div class="row" style="margin-top:10px"><button class="btn warm" id="teChk">🔍 チェック</button><button class="btn sub" id="tePrint">🖨️ 返却プリントを印刷</button></div>
   </div><div id="teOut"></div>`;
   $('#teText').oninput=e=>{TEA.wtext=e.target.value};
   $('#teH2').onchange=e=>{TEA.h2=e.target.checked};
+  $('#ocrTE').onclick=()=>openOCR({kind:'hand',title:'📷 ノートの写真から読みとる',onDone:t=>{const ta=$('#teText');const n=prompt('この英作文の名前（なくてもOK）','')||'';ta.value=(ta.value.trim()?ta.value.trim()+'\n---\n':'')+(n?`名前: ${n}\n`:'')+t;TEA.wtext=ta.value;toast('足しました。見くらべて直してから「チェック」してください',4000)}});
   $('#teChk').onclick=()=>{const list=splitEssays($('#teText').value);if(!list.length)return toast('英作文を入れてください');
     $('#teOut').innerHTML=list.map((x,k)=>{const r=C.check(x.text);const nE=r.issues.filter(i=>i.lv==='err').length,nW=r.issues.filter(i=>i.lv==='warn').length;
       return `<div class="card"><h2>${esc(x.name||('#'+(k+1)))} <span class="r small">${r.stats.words}語・なおそう ${nE}・たしかめよう ${nW}</span></h2><div class="marked">${markedHTML(x.text,r.issues,-1)}</div>
@@ -872,6 +963,119 @@ function printSheets(list,withH2){
     <div style="margin-top:8px;font-size:10.5pt">語数：${r.stats.words}語　使えている表現：${r.feats.filter(f=>f.ex).map(f=>f.label).join('、')||'—'}</div></div>`}).join('');
   setTimeout(()=>window.print(),80);
 }
+
+/* ================= 写真から読みとる（端末の中で。tesseract.js） ================= */
+const absU=p=>new URL(p,location.href).href;
+const TESS=absU('lib/tesseract/tesseract.min.js');
+const SIMD=(()=>{try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch(e){return false}})();
+function loadScript(src){return new Promise((ok,ng)=>{if([...document.scripts].some(x=>x.src===src))return ok();const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=()=>ng(new Error('load '+src));document.head.appendChild(x)})}
+// 学校の遅い回線でも：大きいファイルは先に1つずつ（切れたらやり直し）。sw.js が端末に保存する
+async function fetchRetry(url,tries=5){let last;for(let i=0;i<tries;i++){try{const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);await r.arrayBuffer();return}catch(e){last=e;await new Promise(ok=>setTimeout(ok,1500*(i+1)))}}throw last}
+const fetched=new Set();
+async function prefetch(urls,onp){const todo=urls.filter(u=>!fetched.has(u));for(let i=0;i<todo.length;i++){onp&&onp(i,todo.length);await fetchRetry(todo[i]);fetched.add(todo[i])}}
+const OCRW={};let ocrLogger=null;
+async function getOcrWorker(kind,logger){
+  if(!window.Tesseract)await loadScript(TESS);
+  // 手書き（生徒の作文）は辞書を使わない：つづりミスを勝手に正しい単語にしないため
+  if(!OCRW[kind])OCRW[kind]=Tesseract.createWorker('eng',1,{workerPath:absU('lib/tesseract/worker.min.js'),corePath:absU('lib/tesseract/core'),langPath:absU('lib/tesseract/lang'),workerBlobURL:false,logger:m=>ocrLogger&&ocrLogger(m)},kind==='hand'?{load_system_dawg:'0',load_freq_dawg:'0'}:{}).catch(e=>{delete OCRW[kind];throw e});
+  ocrLogger=logger;return OCRW[kind];
+}
+const OCR={img:null,rot:0,sel:null,opt:null};
+function openOCR(opt){
+  OCR.opt=opt;OCR.img=null;OCR.sel=null;OCR.rot=0;
+  $('#ocrTitle').textContent=opt.title||'写真から読みとる';
+  $('#ocrNote').innerHTML=esc(opt.note||'写真は端末の中だけで読みとります（外には送りません）。はじめての1回だけ、読みとりの道具（約7MB）をダウンロードします。');
+  $('#ocrCrop').hidden=true;$('#ocrProg').hidden=true;$('#ocrFile').value='';$('#ocrModal').hidden=false;
+}
+$('#ocrClose').onclick=()=>{$('#ocrModal').hidden=true};
+$('#ocrFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{OCR.img=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(_){try{OCR.img=await createImageBitmap(f)}catch(e2){return toast('この写真は読みこめませんでした')}}
+  OCR.rot=0;OCR.sel=null;$('#ocrCrop').hidden=false;drawOcr();
+};
+function rotatedCanvas(maxSide){
+  const im=OCR.img,r=OCR.rot,sw=r%180?im.height:im.width,sh=r%180?im.width:im.height;const sc=Math.min(1,maxSide/Math.max(sw,sh));
+  const c=document.createElement('canvas');c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);const g=c.getContext('2d');
+  g.translate(c.width/2,c.height/2);g.rotate(r*Math.PI/180);const w=im.width*sc,h=im.height*sc;g.drawImage(im,-w/2,-h/2,w,h);return c;
+}
+function drawOcr(){
+  const cv=$('#ocrCanvas'),src=rotatedCanvas(1400);cv.width=src.width;cv.height=src.height;const g=cv.getContext('2d');g.drawImage(src,0,0);
+  if(OCR.sel){const s=OCR.sel;g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,cv.width,cv.height);g.drawImage(src,s.x*cv.width,s.y*cv.height,s.w*cv.width,s.h*cv.height,s.x*cv.width,s.y*cv.height,s.w*cv.width,s.h*cv.height);g.strokeStyle='#ff8a3d';g.lineWidth=Math.max(3,cv.width/250);g.strokeRect(s.x*cv.width,s.y*cv.height,s.w*cv.width,s.h*cv.height)}
+}
+{const cv=$('#ocrCanvas');let st=null;
+ const pt=e=>{const r=cv.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}};
+ cv.addEventListener('pointerdown',e=>{if(!OCR.img)return;st=pt(e);cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{if(!st)return;const p=pt(e);OCR.sel={x:Math.min(st.x,p.x),y:Math.min(st.y,p.y),w:Math.abs(p.x-st.x),h:Math.abs(p.y-st.y)};drawOcr()});
+ const end=()=>{if(st&&OCR.sel&&(OCR.sel.w<0.03||OCR.sel.h<0.02))OCR.sel=null;st=null;drawOcr()};
+ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+$('#ocrRot').onclick=()=>{OCR.rot=(OCR.rot+90)%360;OCR.sel=null;drawOcr()};
+$('#ocrSelClr').onclick=()=>{OCR.sel=null;drawOcr()};
+function preprocess(c){
+  const L=Math.max(c.width,c.height);let sc=1;if(L<1600)sc=1600/L;if(L>2600)sc=2600/L;
+  const o=document.createElement('canvas');o.width=Math.round(c.width*sc);o.height=Math.round(c.height*sc);
+  const g=o.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,o.width,o.height);
+  const im=g.getImageData(0,0,o.width,o.height),d=im.data,n=d.length/4,hist=new Uint32Array(256);let sum=0;
+  for(let i=0;i<d.length;i+=4){const y=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000|0;d[i]=y;hist[y]++;sum+=y}
+  const inv=sum/n<110;let lo=0,hi=255,acc=0;
+  for(let v=0;v<256;v++){acc+=hist[v];if(acc>n*.01){lo=v;break}}
+  acc=0;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>n*.01){hi=v;break}}
+  const k=255/Math.max(1,hi-lo);
+  for(let i=0;i<d.length;i+=4){let y=(d[i]-lo)*k;y=y<0?0:y>255?255:y;if(inv)y=255-y;d[i]=d[i+1]=d[i+2]=y}
+  g.putImageData(im,0,0);return o;
+}
+function cleanOcr(t){
+  return t.replace(/^[~_=•*·»«]+\s*/,'').replace(/[‘’`´]/g,"'").replace(/[“”]/g,'"').replace(/(^|\s)\|(?=\s|$)/g,'$1I').replace(/[^\x20-\x7E\n]/g,'').replace(/[ \t]+/g,' ').replace(/ ([,.?!;:])/g,'$1').trim();
+}
+// 文字の中の数字の読みまちがい（1s→is、c0me→come など）
+function fixDigits(tok){
+  const m=tok.match(/^([^A-Za-z0-9]*)([A-Za-z0-9]+)([^A-Za-z0-9]*)$/);if(!m)return tok;const w=m[2];
+  if(!/[A-Za-z]/.test(w)||!/[015]/.test(w)||/^\d+(st|nd|rd|th)?$|^\d{2,}s$/.test(w))return tok;
+  for(const [one,five] of [['l','s'],['i','s'],['I','S']]){const c=w.replace(/0/g,'o').replace(/1/g,one).replace(/5/g,five);if(C.knownWord(c.toLowerCase()))return m[1]+c+m[3]}
+  return tok;
+}
+function ocrText(data,kind){
+  const paras=[];
+  for(const b of data.blocks||[])for(const p of b.paragraphs||[]){
+    let cur='';
+    for(const L of p.lines||[]){
+      let t=cleanOcr(L.text||'');if(!t)continue;
+      const letters=(t.match(/[A-Za-z]/g)||[]).length;
+      if(L.confidence<40&&letters<t.length*0.5)continue; // 日本語や絵がまざった行は捨てる
+      t=t.split(' ').map(fixDigits).join(' ');
+      const ws=t.match(/[A-Za-z]+(?:'[A-Za-z]+)*/g)||[];const known=ws.filter(x=>C.knownWord(x.toLowerCase())||/^[A-Z][a-z]+$/.test(x)).length;
+      if(ws.length>=2&&known/ws.length<(kind==='hand'?0.2:0.4)&&L.confidence<80)continue; // 読めない文字の行（日本語など）
+      if(/-$/.test(cur)&&/^[a-z]/.test(t))cur=cur.slice(0,-1)+t;else cur+=(cur?' ':'')+t;
+    }
+    if(!cur)continue;
+    const prev=paras[paras.length-1];if(prev&&!/[.!?:"]$/.test(prev)&&prev.split(' ').length>=6)paras[paras.length-1]+=' '+cur;else paras.push(cur);
+  }
+  if(!paras.length&&data.text)return cleanOcr(data.text.replace(/\n(?!\n)/g,' '));
+  return paras.join('\n');
+}
+$('#ocrGo').onclick=async()=>{
+  if(!OCR.img)return;const btn=$('#ocrGo');btn.disabled=true;
+  const bar=$('#ocrBar'),msg=$('#ocrMsg');$('#ocrProg').hidden=false;bar.style.width='3%';msg.textContent='準備中…';
+  try{
+    const full=rotatedCanvas(3000);let cx=0,cy=0,cw=full.width,ch=full.height;const s=OCR.sel;
+    if(s){cx=Math.round(s.x*full.width);cy=Math.round(s.y*full.height);cw=Math.max(20,Math.round(s.w*full.width));ch=Math.max(20,Math.round(s.h*full.height))}
+    const crop=document.createElement('canvas');crop.width=cw;crop.height=ch;crop.getContext('2d').drawImage(full,cx,cy,cw,ch,0,0,cw,ch);
+    const ds=Math.min(1,1200/Math.max(cw,ch)),disp=document.createElement('canvas');disp.width=Math.round(cw*ds);disp.height=Math.round(ch*ds);disp.getContext('2d').drawImage(crop,0,0,disp.width,disp.height);
+    const img=disp.toDataURL('image/jpeg',.8);
+    const kind=OCR.opt.kind||'print';
+    await prefetch([TESS,absU('lib/tesseract/worker.min.js'),absU(`lib/tesseract/core/tesseract-core-${SIMD?'simd-':''}lstm.wasm.js`),absU('lib/tesseract/lang/eng.traineddata.gz')],(i,n)=>{bar.style.width=(3+i*4)+'%';msg.textContent=`読みとりの道具をダウンロード中…（${i+1}/${n}）はじめの1回だけです。通信が遅いと数分かかることがあります。`});
+    const w=await getOcrWorker(kind,m=>{if(m.status==='recognizing text'){bar.style.width=(20+m.progress*80)+'%';msg.textContent=`読みとり中… ${Math.round(m.progress*100)}%`}else{bar.style.width=Math.max(5,(m.progress||0)*20)+'%';msg.textContent='読みとりの準備中…'}});
+    // 印刷はページの形を読む（3）。ノートの罫線があると形の判定がうまくいかないので、手書きは1つのまとまり（6）として読む
+    const pre=preprocess(crop);let text='';
+    for(const psm of kind==='hand'?['6','11']:['3','6']){
+      await w.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:'1'});
+      const {data}=await w.recognize(pre,{},{text:true,blocks:true});
+      text=ocrText(data,kind);if(/[A-Za-z]{2,}/.test(text))break;
+    }
+    if(!/[A-Za-z]{2,}/.test(text)){msg.textContent='英語の文字が見つかりませんでした。明るい所で、文字が大きく写るようにとるか、英文の所だけを囲んでみてください。';return}
+    $('#ocrModal').hidden=true;OCR.opt.onDone(text,img);
+  }catch(e){console.error(e);msg.textContent='読みとれませんでした。ネットにつながっているか確かめて、もう一度おしてください（はじめの1回は読みとりの道具をダウンロードします）。'}
+  finally{btn.disabled=false}
+};
 
 /* ================= リンクで来たとき ================= */
 async function loadHash(){

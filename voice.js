@@ -190,9 +190,29 @@ function analyze(buf,text){
   const extra=Math.max(0,longPauses.length-expectPauses);
   const smooth=nWords?Math.max(0,1-extra/Math.max(4,nWords*0.5)):1;
   const loud=median(Array.from(db).filter((x,i)=>sp[i]));
+  // メリハリ（強弱）：音節の山（大きさ＋高さ）を数え、山ごとの強さのばらつきを見る
+  const env=new Float32Array(nF);{const k=4;for(let f=0;f<nF;f++){let s=0,n=0;for(let j=-k;j<=k;j++){const q=db[f+j];if(q!==undefined){s+=q;n++}}env[f]=s/n}}
+  const peaks=[];
+  for(let f=first+1;f<last;f++){
+    if(!sp[f]||env[f]<env[f-1]||env[f]<env[f+1])continue;
+    let l=f,lm=env[f];while(l>first&&f-l<25){l--;if(env[l]<lm)lm=env[l];if(env[l]>env[f])break}
+    let r=f,rm=env[f];while(r<last&&r-f<25){r++;if(env[r]<rm)rm=env[r];if(env[r]>env[f])break}
+    const prom=env[f]-Math.max(lm,rm);
+    if(prom<2)continue;
+    if(peaks.length&&f-peaks[peaks.length-1].f<11){const p=peaks[peaks.length-1];if(env[f]>env[p.f]){p.f=f}continue}
+    peaks.push({f});
+  }
+  peaks.forEach(p=>{let pv=NaN;for(let j=-6;j<=6;j++){const q=st[p.f+j];if(!isNaN(q)&&(isNaN(pv)||q>pv))pv=q}p.t=p.f*0.01;p.db=env[p.f];p.st=pv});
+  const loudPk=peaks.map(p=>p.db),meanL=loudPk.reduce((a,b)=>a+b,0)/Math.max(1,loudPk.length);
+  const pk=peaks.map(p=>(p.db-meanL)+(isNaN(p.st)?0:p.st)*0.8);
+  const meanP=pk.reduce((a,b)=>a+b,0)/Math.max(1,pk.length);
+  const contrast=Math.sqrt(pk.reduce((a,b)=>a+(b-meanP)*(b-meanP),0)/Math.max(1,pk.length));
+  const expSyl=sents.reduce((a,s)=>a+s.syl,0)||syllables(text||'');
+  const sylRatio=expSyl?peaks.length/expSyl:1;
   // 抑揚の線（表示用、20msごと）
   const curve=[];for(let f=0;f<nF;f+=2)curve.push([f*0.01,isNaN(st[f])?null:st[f],db[f]>thr?1:0]);
-  return {ok:true,dur,t0,t1,span,speakTime,wpm,pauses,longPauses,expectPauses,extra,smooth,range,voicedRate,med,loudDb:loud,clipRate,ends,curve,nWords};
+  const pkList=peaks.map((p,k)=>({t:p.t,v:pk[k]-meanP}));
+  return {ok:true,pkList,peaks:peaks.length,contrast,sylRatio,expSyl,dur,t0,t1,span,speakTime,wpm,pauses,longPauses,expectPauses,extra,smooth,range,voicedRate,med,loudDb:loud,clipRate,ends,curve,nWords};
 }
 
 // 点数（0〜100）とアドバイス
@@ -219,6 +239,7 @@ function grade(a,al,level){
   if(endsK.length&&endOk===endsK.length&&endsK.length>=2)good.push('文の終わりの上げ下げがぴったりだったよ。');
   if(a.range<3.2)next.push({k:'flat',t:'声の高さに変化をつけよう',d:'声の高さがほとんど同じで、少し平らな読み方。大事な単語（名詞・動詞など）を高く強く読んでみよう。'});
   else if(a.range>=5)good.push('声の高さに変化があって、気持ちが伝わる読み方だったよ。');
+  if(a.sylRatio>=0.9&&a.expSyl>=8)next.push({k:'rhythm',t:'強く読む所と弱く読む所の差をつけよう',d:'1つひとつの音を同じ強さで読んでいるかも（グラフの声の山がそろっている）。強弱ガイドの●の音節ははっきり強く、a・the・to などは軽く短く読もう。'});
   if(a.loudDb<-40)next.push({k:'voice',t:'もう少し大きな声で',d:'声が小さめ。おなかから声を出して、相手に届けるつもりで読もう。'});
   if(a.clipRate>0.003)next.push({k:'voice',t:'マイクから少しはなれよう',d:'音が割れているところがあったよ。マイクとの距離を少しあけよう。'});
   return {sc,good,next,endOk,endN:endsK.length};
