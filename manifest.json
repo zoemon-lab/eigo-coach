@@ -1,0 +1,17 @@
+{
+  "name": "エイゴコーチ｜音読と英作文のヒントコーチ",
+  "short_name": "エイゴコーチ",
+  "description": "中学英語の音読（発音・速さ・間・イントネーション）と英作文（まちがいの場所とヒント）に、考えるきっかけを返すアプリ。",
+  "id": "/eigo-coach/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1f8f7",
+  "theme_color": "#0f8f8a",
+  "lang": "ja",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
